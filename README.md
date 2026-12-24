@@ -28,6 +28,10 @@ Our server passes things on. It keeps no pictures and no notes. It only counts h
 
 Without internet it still finds what it already looked at. New screenshots fall in by themselves.
 
+## Clear the sack
+
+**Clear Sack** throws everything out at once, and it makes a show of it. It asks first, and you get a moment to bring them all back. After that the files are in your Recycle Bin, or in the trash of your phone.
+
 ## With your other apps
 
 Pull the bow, turn on **Let your AI look in here**, and copy the setup. Then Moonwalk, or any app that speaks MCP, can ask Snapsack for a screenshot. It is off until you do, and it is for Windows.

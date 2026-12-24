@@ -3,20 +3,23 @@ import { $, S, bag, bars, buzz, invoke, line, listen, make, phone, pic, pill, to
 import { Sack, COLORS, CARDS, name } from './sack.js';
 import { Body, clamp, each, mix, pause, still, tween } from './spring.js';
 import { L, said, speak, tongue } from './say.js';
-import { rank, taken, when } from './seek.js';
+import { rank, taken, when, timed } from './seek.js';
+import { after, ask, question } from './clear.js';
+import { arrive, check, hang } from './fresh.js';
 import { inside, wall } from './inside.js';
 import { tags } from './tags.js';
 import { view } from './view.js';
 
 const root = document.documentElement, field = $('#ask textarea'), ghost = $('#ghost'), say = $('#say'), cloth = $('#cloth'), g = cloth.getContext('2d'), sack = new Sack();
 let W = 0, H = 0, D = 1, born = 0, dirty = true, loud = null, swayed = 0;
-export { sack };
+const sky = $('#sky'), buzzed = () => { if (phone) for (const t of [0, 60, 130, 220, 330]) setTimeout(buzz, t); };
+export { sack, sky, buzzed, live, place };
 const seen = shot => !!shot.seen, waiting = () => S.shots.filter(s => !s.seen && !s.left);
 
 // ---------- where everything is
 
-const top = new Body({ y: 2000 }, () => { sack.top = top.at.y; dirty = true; });
-const HOME = { door: () => H * (W < 700 ? .45 : .43), may: () => H * (W < 700 ? .45 : .43), home: () => H * (S.shots.length ? .54 : .5), found: () => H * (W < 700 ? .655 : .67), inside: () => -(sack.still(0) - sack.top) - 230, tags: () => W < 700 ? H * .14 : Math.min(H * .2, 170) };
+export const top = new Body({ y: 2000 }, () => { sack.top = top.at.y; dirty = true; });
+const HOME = { door: () => H * (W < 700 ? .45 : .43), may: () => H * (W < 700 ? .45 : .43), home: () => H * (S.shots.length ? .54 : .5), found: () => H * (W < 700 ? .655 : .67), inside: () => -(sack.still(0) - sack.top) - 230, fresh: () => HOME.inside(), clear: () => H * .54, tags: () => W < 700 ? H * .14 : Math.min(H * .2, 170) };
 function measure() {
   // A window that is still hidden says it has no size at all.
   const w = Math.max(innerWidth, 300), h = Math.max(innerHeight, 300); if (W === w && H === h) return; W = w; H = h; D = Math.min(devicePixelRatio || 1, 2); cloth.width = Math.round(W * D); cloth.height = Math.round(H * D); g.setTransform(D, 0, 0, D, 0, 0); sack.size(W, H); root.style.setProperty('--edge', (W < 700 ? 5 : 6) + 'px');
@@ -24,7 +27,7 @@ function measure() {
 }
 /** Goes to another part of the app. Everything moves there from where it is. */
 export function go(mode, { keep = false } = {}) {
-  const was = S.mode; S.mode = mode; if (was) document.body.classList.remove(was); document.body.classList.add(mode); document.body.classList.toggle('dark', mode === 'inside'); bars(mode === 'inside');
+  const was = S.mode; S.mode = mode; if (was) document.body.classList.remove(was); document.body.classList.add(mode); const dark = ['inside', 'fresh'].includes(mode); document.body.classList.toggle('dark', dark); bars(dark); if (mode !== 'home' && S.slow === 'sure') S.slow = '';
   $('#ask').classList.toggle('gone', !['home', 'found'].includes(mode)); field.disabled = !['home', 'found'].includes(mode); $('#back').hidden = !['found', 'inside', 'tags'].includes(mode); $('#bow').hidden = !['home', 'found'].includes(mode); if (mode !== 'found') { S.found = mode === 'inside' && keep ? S.found : []; S.cur = 0; }
   top.go({ y: HOME[mode]() }, was ? { stiff: 105, loose: .8 } : { stiff: 60, loose: .72 }); if (was) sack.push(W * .5, was === 'inside' || mode === 'found' ? -170 : 140, W * .4);
   if (mode === 'inside') inside(true); else if (was === 'inside') inside(false); if (mode === 'tags') tags(true); else if (was === 'tags') tags(false); if (mode === 'home' && !touch) setTimeout(() => field.focus({ preventScroll: true }), 30);
@@ -34,7 +37,7 @@ export function go(mode, { keep = false } = {}) {
 // ---------- the frame
 
 each((ms, dt) => {
-  const moves = sack.step(Math.min(dt, .034)), sways = !still.matches && document.hasFocus() && S.mode !== 'inside'; swayed += dt; if (!moves && !dirty && !(sways && swayed > .032)) return; swayed = 0; dirty = false;
+  const moves = sack.step(Math.min(dt, .034)), sways = !still.matches && document.hasFocus() && S.mode !== 'inside'; swayed += dt; hang(dt); if (!moves && !dirty && !(sways && swayed > .032)) return; swayed = 0; dirty = false;
   g.clearRect(0, 0, W, H); if (['door', 'may'].includes(S.mode) || born > 0 && S.mode === 'home' && !S.met) { const size = Math.min(W * .81 / 4.62, H * .3); name(g, sack, 'Snapsack', { size, color: getComputedStyle(root).getPropertyValue('--ink').trim(), born }); }
   sack.draw(g); for (const c of cards.values()) c.draw(); const [x, y] = sack.knot(); $('#bow').style.transform = `translate(${x - (W < 700 ? 44 : 62)}px,${y - 26}px)`;
 });
@@ -108,12 +111,12 @@ const late = (job, ms) => Promise.race([job, new Promise((_, no) => setTimeout(n
 /** Looks for it: first what the words mean, then which of the ones that could be it really is it. */
 export async function find(text) {
   const now = new Date(); let more = null, sure = false; try { more = await late(invoke('ask', { wish: { do: 'plan', ask: text, now: clock(now) } }), 9000); } catch { /* It can do it alone too. */ }
-  if (more) { const own = when(text, now).span; if (own) { more.from = iso(own[0]); more.to = iso(own[1]); } } const ranked = rank(S.shots, text, more, now); let list = ranked.map(r => r.shot); // A day can be remembered wrong, so the ones from other days stand behind.
+  if (more) { const own = when(text, now).span; if (own) { more.from = iso(own[0]); more.to = iso(own[1]); } } const ranked = rank(S.shots, text, more, now); let list = ranked.map(r => r.shot); const said = timed(text, now); // A day can be remembered wrong, so the ones from other days stand behind.
   if (list.length < 5) for (const { shot } of rank(S.shots, text, more, now, true)) if (list.length < 7 && !list.includes(shot)) list.push(shot);
  
-  const lead = ranked.length > 1 ? ranked[0].score / (ranked[1].score || 1) : 9; if (more && list.length > 1 && !(lead > 2.2 && ranked[0].score > 6)) {
-    const some = list.slice(0, 16); try { const { best, sure: yes } = await late(invoke('ask', { wish: { do: 'pick', ask: text, now: clock(now), shots: some.map(s => ({ when: clock(new Date(s.time)), app: s.seen?.app ?? '', about: s.seen?.about ?? s.name, text: s.seen?.text?.slice(0, 260) ?? '' })) } }), 12000); if (best.length) { const first = best.map(i => some[i]); list = [...first, ...list.filter(s => !first.includes(s))]; sure = yes; } } catch { /* Then the order it had. */ }
-  } else if (lead > 2.2) sure = true;
+  const lead = ranked.length > 1 ? ranked[0].score / (ranked[1].score || 1) : 9, clear = lead > 2.2 && ranked[0]?.score > 6 && ranked[0].all; if (more && list.length && !clear) {
+    const some = list.slice(0, 16); try { const { best, sure: yes } = await late(invoke('ask', { wish: { do: 'pick', ask: text, now: clock(now), shots: some.map(s => ({ ...(said && { when: clock(new Date(s.time)) }), app: s.seen?.app ?? '', about: s.seen?.about ?? s.name, text: s.seen?.text?.slice(0, 260) ?? '' })) } }), 12000); if (best.length) { const first = best.map(i => some[i]); list = [...first, ...list.filter(s => !first.includes(s))]; sure = yes; } else list = ranked.filter(r => said || r.all).map(r => r.shot); /* It says none of them. Then only the ones that really have those words. */ } catch { /* Then the order it had. */ }
+  } else sure = clear;
   return { list: list.slice(0, 24), sure };
 }
 export async function seek(text = field.value.trim()) {
@@ -142,9 +145,11 @@ let told = ''; export function tell(force) {
   else if (mode === 'home') {
     if (S.slow === 'searching') { parts.push(make('p', L.searching)); key += 's'; }
     else if (S.slow === 'nothing') { parts.push(make('p', L.nothing), make('small', left ? L.more(left) : L.again)); key += 'n' + S.asked; }
+    else if (S.slow === 'sure' && n) { parts.push(...question()); key += '?' + n; }
+    else if (S.gone && (!n || S.gone.open)) { parts.push(...after()); key += 'g' + S.gone.open; }
     else if (!n) { parts.push(make('p', S.allowed === 'some' ? L.some : L.empty), make('small', L.emptyPC)); if (S.allowed === 'some') parts.push(row(pill(L.all, fill, 'small'))); key += '0'; }
-    else { const note = left && S.stuck ? (S.stuck === 'enough' ? L.enough : L.cant) : left ? L.looked(n - left, n) : ''; key += 'x' + (S.stuck ?? '') + (left ? 1 : 0); const small = make('small', note, { className: 'note' }); parts.push(make('p', L.n(n), { className: 'count' }), small, row(pill(bag() + L.inside, () => go('inside')))); if (told === key && !force) { const count = say.querySelector('.count'); if (count) { count.textContent = L.n(n); say.querySelector('.note').textContent = note; return; } told = ''; } }
-  } else if (mode === 'found') { const shot = S.found[S.cur]; if (!shot) return; const [d, h] = date(shot.time), p = make('p', d + ' '); p.append(make('span', h)); p.lastChild.style.opacity = .55; const about = shot.seen?.about ?? ''; parts.push(p); if (about) parts.push(make('small', about, { className: 'about' })); parts.push(does(shot)); key += shot.id + about; }
+    else { const note = left && S.stuck ? (S.stuck === 'enough' ? L.enough : L.cant) : left ? L.looked(n - left, n) : ''; key += 'x' + (S.stuck ?? '') + (left ? 1 : 0); const small = make('small', note, { className: 'note' }); parts.push(make('p', L.n(n), { className: 'count' }), small, row(pill(bag() + L.inside, () => go('inside')), pill(L.clear, ask, 'quiet'))); if (told === key && !force) { const count = say.querySelector('.count'); if (count) { count.textContent = L.n(n); say.querySelector('.note').textContent = note; return; } told = ''; } }
+  } else if (mode === 'found') { const shot = S.found[S.cur]; if (!shot) return; const [d, h] = date(shot.time), p = make('p', d + ' '); p.append(make('span', h)); p.lastChild.style.opacity = .55; const about = shot.seen?.about ?? ''; if (!S.sure) parts.push(make('small', S.found.length > 1 ? L.guess : L.guess1, { className: 'guess' })); parts.push(p); if (about) parts.push(make('small', about, { className: 'about' })); parts.push(does(shot)); key += shot.id + about; }
   floor(); if (key === told && !force) return; told = key; clearTimeout(loud); const put = () => { say.classList.remove('leaves'); say.replaceChildren(...parts); }; if (say.childElementCount) { say.classList.add('leaves'); loud = setTimeout(put, 150); } else put();
 }
 const row = (...all) => { const r = document.createElement('div'); r.className = 'row'; r.append(...all); return r; };
@@ -168,8 +173,8 @@ export const color = key => { const c = COLORS[key] ?? COLORS.peach; sack.color 
 
 /** Gets the list again. What is new falls in. */
 async function refresh(quiet) {
-  const said = await invoke('shots').catch(() => null); if (!said) return; const was = new Map(S.shots.map(s => [s.id, s])), fresh = []; S.shots = said.shots.map(s => { s.time = taken(s.name, s.time); const old = was.get(s.id); if (old) { Object.assign(old, s, { seen: s.seen ?? old.seen }); return old; } fresh.push(s); return s; }).sort((a, b) => b.time - a.time); S.folders = said.folders ?? S.folders; if (said.allowed) S.allowed = said.allowed;
-  if (!quiet && was.size + fresh.length && S.settings.may) { fresh.slice(0, 6).forEach((shot, i) => setTimeout(() => toss({ shot, sky: true }), i * 130)); if (S.mode === 'home' && !field.value.trim()) setTimeout(() => { live(); write(); tell(); }, fresh.length ? 900 : 0); if (S.mode === 'inside') wall(); look(); } dirty = true;
+  const said = await invoke('shots').catch(() => null); if (!said) return; if (S.held) said.shots = said.shots.filter(s => !S.held.has(s.id)); const was = new Map(S.shots.map(s => [s.id, s])), fresh = []; S.shots = said.shots.map(s => { s.time = taken(s.name, s.time); const old = was.get(s.id); if (old) { Object.assign(old, s, { seen: s.seen ?? old.seen }); return old; } fresh.push(s); return s; }).sort((a, b) => b.time - a.time); S.folders = said.folders ?? S.folders; if (said.allowed) S.allowed = said.allowed;
+  if (!quiet && was.size + fresh.length && S.settings.may) { fresh.slice(0, 6).forEach((shot, i) => setTimeout(() => toss({ shot, sky: true }), i * 130)); if (S.shots.length) S.gone = S.gone?.open ? S.gone : null; if (S.mode === 'home' && !field.value.trim()) setTimeout(() => { live(); write(); tell(); }, fresh.length ? 900 : 0); if (S.mode === 'inside') wall(); look(); } dirty = true;
 }
 export { refresh };
 
@@ -187,7 +192,7 @@ let looking = false; async function look() {
 // ---------- hands and keys
 
 export function back() {
-  if (!$('#view').hidden && view()) return true; if (S.mode === 'inside' || S.mode === 'tags') { if (field.value) { field.value = ''; live(); } return go('home'), true; } if (S.mode === 'found' || S.mode === 'home' && field.value) { S.turn++; sack.rummage(false); S.slow = ''; field.value = ''; live(); if (S.mode === 'found') go('home'); else { place(); write(); tell(); } return true; } if (phone) invoke('leave'); return false;
+  if (!$('#view').hidden && view()) return true; if (S.mode === 'inside' || S.mode === 'tags') { if (field.value) { field.value = ''; live(); } return go('home'), true; } if (S.mode === 'fresh' || S.mode === 'clear') return true; if (S.mode === 'home' && S.slow === 'sure') { S.slow = ''; tell(); return true; } if (S.mode === 'found' || S.mode === 'home' && field.value) { S.turn++; sack.rummage(false); S.slow = ''; field.value = ''; live(); if (S.mode === 'found') go('home'); else { place(); write(); tell(); } return true; } if (phone) invoke('leave'); return false;
 }
 $('#back').onclick = back; $('#bow').onclick = () => { sack.bow.v += 9; sack.push(W * .73, 300, 120); setTimeout(() => go('tags'), 90); };
 addEventListener('keydown', e => {
@@ -208,9 +213,9 @@ for (const b of document.querySelectorAll('[data-win]')) b.onclick = () => windo
 
 addEventListener('resize', measure); addEventListener('visibilitychange', () => { dirty = true; });
 listen('changed', () => refresh()); listen('back', back); listen('rest', () => {}); listen('allowed', e => { S.allowed = e.payload; refresh(); }); listen('typing', e => { if (e.payload && S.mode === 'inside') go('home'); });
-listen('account', () => { S.account = null; field.value = ''; S.slow = ''; if (S.mode !== 'door') { S.met = false; born = 1; go('door'); jumps(); } });
+listen('account', () => { S.account = null; field.value = ''; S.slow = ''; if (!['door', 'fresh'].includes(S.mode)) { S.met = false; born = 1; go('door'); jumps(); } });
 listen('chain', async ({ payload: { id, ask } }) => { let out = []; try { if (S.settings.may) { const { list } = S.mode === 'home' || S.mode === 'found' ? await seek(ask) ?? { list: [] } : await find(ask); out = list.slice(0, 8).map(s => s.id); } } catch { /* Then nothing. */ } invoke('chained', { id, found: out }); });
 
 const facts = await invoke('start'); speak(facts.portuguese); Object.assign(S, { settings: facts.settings ?? {}, account: facts.account, version: facts.version, folders: facts.folders ?? [], allowed: facts.allowed }); S.shots = (facts.shots ?? []).map(s => ({ ...s, time: taken(s.name, s.time) })).sort((a, b) => b.time - a.time); color(S.settings.color); field.ariaLabel = L.what; $('#bow').ariaLabel = L.settings; $('#back').ariaLabel = L.back; const [low, high, shut] = document.querySelectorAll('[data-win]'); low.ariaLabel = L.min; high.ariaLabel = L.max; shut.ariaLabel = L.close;
-await document.fonts.load('680 50px Hanken').catch(() => {}); measure(); top.put({ y: H + 60 }); if (S.account && S.settings.may && S.allowed !== 'no') { S.met = true; live(); go('home'); look(); } else { go(S.account ? 'may' : 'door'); tween(1500, k => { born = k; dirty = true; }, { wait: 350, ease: k => k }).then(() => { born = 1; }); jumps(); } if (facts.updated) toast(L.version(S.version));
-requestAnimationFrame(() => requestAnimationFrame(() => invoke('shown'))); window.app = { S, sack, go, seek, find, turn, back, open, refresh, toss, field, cards, place, look };
+await document.fonts.load('680 50px Hanken').catch(() => {}); measure(); top.put({ y: H + 60 }); const leave = facts.updated && !still.matches ? arrive() : null; if (leave) { await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); invoke('shown'); await leave(); } if (S.account && S.settings.may && S.allowed !== 'no') { S.met = true; live(); go('home'); look(); } else { go(S.account ? 'may' : 'door'); tween(1500, k => { born = k; dirty = true; }, { wait: 350, ease: k => k }).then(() => { born = 1; }); jumps(); } if (facts.updated) toast(L.version(S.version));
+requestAnimationFrame(() => requestAnimationFrame(() => invoke('shown'))); setTimeout(check, 3000); setInterval(check, 3 * 36e5); window.app = { S, sack, go, seek, find, turn, back, open, refresh, toss, field, cards, place, look, check };

@@ -65,6 +65,7 @@ object Snapsack {
             "look" -> shots.look(a.getString("id"), net::ask)
             "ask" -> a.getJSONObject("wish").let { if (it.optString("do") in setOf("plan", "pick")) net.ask(it) else throw Problem(FAILED) }
             "forget" -> shots.forget()
+            "clear", "unclear" -> { val ids = a.getJSONArray("ids").let { all -> List(all.length()) { all.getString(it) } }; val uris = shots.uris(ids); if (uris.isEmpty()) throw Problem(GONE); withContext(Dispatchers.Main) { window.trash(uris, name == "clear") } }
             "share" -> withContext(Dispatchers.Main) {
                 val uri = shots.uri(a.getString("id"))
                 val send = Intent(Intent.ACTION_SEND).setType(app.contentResolver.getType(uri) ?: "image/*").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = ClipData.newRawUri(null, uri) }

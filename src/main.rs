@@ -138,7 +138,7 @@ fn main() {
                 if let Ok(reply) = reply { answer.respond(reply) }
             });
         })
-        .invoke_handler(tauri::generate_handler![start, shots, set, place, add_place, browse, newest, renew, reopen, shown, shots::look, shots::ask, shots::show, shots::forget, chain::chain, chain::chained, account::sign_in, account::sign_in_stop, account::sign_out])
+        .invoke_handler(tauri::generate_handler![start, shots, set, place, add_place, browse, newest, renew, reopen, shown, shots::look, shots::ask, shots::show, shots::forget, shots::clear, chain::chain, chain::chained, account::sign_in, account::sign_in_stop, account::sign_out])
         .setup(|app| {
             let data = app.path().app_data_dir()?;
             fs::create_dir_all(&data)?;

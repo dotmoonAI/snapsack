@@ -36,6 +36,15 @@ export function when(text, now = new Date()) {
   return { span, words: [...new Set(words.filter((w, i) => !used.has(i) && !SKIP.has(w) && (w.length > 1 || /\d/.test(w))))] };
 }
 
+// Things people ask for by what they are, like “the price”. The words are not on the picture, but it's easy to see them there.
+const SHAPES = [
+  ['time clock hour hours hora horas horario relogio reloj', /(?<!\d)(?:[01]?\d|2[0-3])[:h][0-5]\d(?!\d)/],
+  ['date calendar data calendario fecha', /(?<!\d)(?:\d{1,2}[/.-]\d{1,2}[/.-](?:\d\d){1,2}|20\d\d-\d\d-\d\d)(?!\d)|(?<!\d)\d{1,2}(?:st|nd|rd|th)? (?:de |of )?(?:jan|feb|fev|mar|apr|abr|may|mai|jun|jul|aug|ago|sep|set|oct|out|nov|dec|dez)|(?:january|february|march|april|may|june|july|august|september|october|november|december) \d/i],
+  ['price cost preco precio valor', /(?:R\$|[$€£¥])\s?\d|\d\s?(?:€|reais|USD|EUR|BRL)/], ['email mail correo', /[^\s@]+@[^\s@]+\.\w{2,}/], ['link url website site', /https?:\/\/|www\./i], ['phone telephone telefone celular telefono', /\+?\d[\d ()-]{8,}\d/],
+].map(([names, looks]) => [new Set(names.split(' ')), looks]);
+const TIMEY = /\d|\b(ago|days?|weeks?|months?|years?|weekend|morning|afternoon|evening|night|christmas|easter|summer|winter|spring|autumn|fall|recent(ly)?|earlier|dias?|semanas?|mes(es)?|anos?|atras|manha|tarde|noite|natal|pascoa|verao|inverno|outono|primavera|recente(mente)?|fim de semana|hace|manana|noche|navidad|verano|invierno|otono)\b/;
+/** Did they say anything about when? Only then do days count. */
+export const timed = (text, now) => !!when(text, now).span || TIMEY.test(plain(text));
 const HEFT = { people: 5, app: 4.5, words: 3, about: 3, kind: 2.500, text: 2, name: 1.500 }, kept = new WeakMap();
 /** What is known about a screenshot, as words. */
 function bag(shot) {
@@ -49,11 +58,11 @@ function hit(bag, w) {
 }
 /** The ones that fit, the best first. `more` is what the server understood. */
 export function rank(shots, text, more = null, now = new Date(), any = false) {
-  const own = when(text, now), at = d => { const [y, m, n] = d.split('-').map(Number); return +new Date(y, m - 1, n); }, span = more?.from || more?.to ? [more.from ? at(more.from) : 0, more.to ? at(more.to) + 864e5 - 1 : Infinity] : own.span; if (any) { if (!span || !own.words.length) return []; more = more && { ...more, from: '', to: '' }; }
+  const own = when(text, now), said = !!own.span || TIMEY.test(plain(text)), at = d => { const [y, m, n] = d.split('-').map(Number); return +new Date(y, m - 1, n); }, span = more?.from || more?.to ? [more.from ? at(more.from) : 0, more.to ? at(more.to) + 864e5 - 1 : Infinity] : own.span; if (any) { if (!span || !own.words.length) return []; more = more && { ...more, from: '', to: '' }; }
   const words = new Map(own.words.map(w => [w, 1])), add = (list, k) => { for (const one of list ?? []) for (const w of split(one)) if (!SKIP.has(w) && !words.has(w)) words.set(w, k); }; if (more) { add(more.people, 1); add([more.app], .9); add(more.words, .45); if (more.kind) add([more.kind], .5); }
   let pool = shots; if (span && !any) { const inside = shots.filter(s => s.time >= span[0] && s.time <= span[1]); if (inside.length) pool = inside; else if (!words.size) return []; }
-  if (!words.size) return span ? [...pool].sort((a, b) => b.time - a.time).map(shot => ({ shot, score: 1 })) : [];
-  const rows = pool.map(shot => ({ shot, bag: bag(shot), hits: [] })), list = [...words]; const rare = list.map(([w], i) => { let n = 0; for (const r of rows) if ((r.hits[i] = hit(r.bag, w)) > 0) n++; return Math.log(1 + rows.length / (1 + n)) + .3; });
-  const all = list.reduce((n, [, k]) => n + (k === 1 ? 1 : 0), 0); for (const r of rows) { let whole = 0; r.score = list.reduce((sum, [, k], i) => { if (r.hits[i] && k === 1) whole++; return sum + r.hits[i] * k * rare[i]; }, 0) * (1 + (all ? whole / all : 0)); }
-  const good = rows.filter(r => r.score > 0).sort((a, b) => b.score - a.score || b.shot.time - a.shot.time), top = good[0]?.score ?? 0; const out = good.filter(r => r.score > top * .12).map(({ shot, score }) => ({ shot, score })); if (out.length || !span || any) return out; return [...pool].sort((a, b) => b.time - a.time).map(shot => ({ shot, score: .1 }));
+  if (!words.size) return span && said ? [...pool].sort((a, b) => b.time - a.time).map(shot => ({ shot, score: 1 })) : [];
+  const rows = pool.map(shot => ({ shot, bag: bag(shot), hits: [] })), list = [...words]; const rare = list.map(([w], i) => { let n = 0; const shape = SHAPES.find(([names]) => names.has(w))?.[1]; for (const r of rows) if ((r.hits[i] = Math.max(hit(r.bag, w), shape?.test(r.shot.seen?.text ?? '') ? 1.6 : 0)) > 0) n++; return Math.log(1 + rows.length / (1 + n)) + .3; });
+  const all = list.reduce((n, [, k]) => n + (k === 1 ? 1 : 0), 0); for (const r of rows) { let whole = 0; r.score = list.reduce((sum, [, k], i) => { if (r.hits[i] && k === 1) whole++; return sum + r.hits[i] * k * rare[i]; }, 0) * (1 + (all ? whole / all : 0)); r.all = all > 0 && whole === all; }
+  const good = rows.filter(r => r.score > 0).sort((a, b) => b.score - a.score || b.shot.time - a.shot.time), top = good[0]?.score ?? 0; const out = good.filter(r => r.score > top * .12).map(({ shot, score, all }) => ({ shot, score, all })); if (out.length || !span || any) return out; if (!said) return pool === shots ? [] : rank(shots, text, more && { ...more, from: '', to: '' }, now); return [...pool].sort((a, b) => b.time - a.time).map(shot => ({ shot, score: .1 }));
 }

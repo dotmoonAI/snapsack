@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.MediaStore
 import android.provider.Settings
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.WindowInsets
@@ -48,7 +49,7 @@ class MainActivity : Activity() {
     @android.annotation.SuppressLint("GestureBackNavigation") @Deprecated("Android 12 and older still ask it this way") override fun onBackPressed() = tell("back")
     override fun onResume() { super.onResume(); page?.onResume(); Snapsack.seen(this) }
     override fun onPause() { tell("rest"); page?.onPause(); super.onPause() }
-    override fun onDestroy() { page?.destroy(); page = null; asking?.complete(Unit); Snapsack.closed(this); super.onDestroy() }
+    override fun onDestroy() { page?.destroy(); page = null; asking?.complete(Unit); trashing?.complete(false); Snapsack.closed(this); super.onDestroy() }
     fun tell(event: String, value: Any? = null) { page?.tell(event, value) }
     /** The clock and the battery are white on a dark sky. The bottom is always the dark sack. */
     fun bars(light: Boolean) { window.insetsController?.setSystemBarsAppearance(if (light) 0 else APPEARANCE_LIGHT_STATUS_BARS, APPEARANCE_LIGHT_STATUS_BARS or APPEARANCE_LIGHT_NAVIGATION_BARS) }
@@ -71,5 +72,18 @@ class MainActivity : Activity() {
     }
     override fun onRequestPermissionsResult(request: Int, names: Array<out String>, answers: IntArray) { super.onRequestPermissionsResult(request, names, answers); asking?.complete(Unit) }
 
-    companion object { val PEACH = 0xFFFDD8C0.toInt(); val SACK = 0xFF291D13.toInt() }
+    // ---- Android asks before it moves pictures to its trash, and before it takes them back.
+    private var trashing: CompletableDeferred<Boolean>? = null
+    suspend fun trash(pictures: List<Uri>, gone: Boolean): Boolean {
+        // It takes at most this many at once.
+        for ((i, some) in pictures.chunked(2000).withIndex()) {
+            trashing?.complete(false); val answer = CompletableDeferred<Boolean>().also { trashing = it }
+            startIntentSenderForResult(MediaStore.createTrashRequest(contentResolver, some, gone).intentSender, TRASH, null, 0, 0, 0)
+            if (!answer.await()) return i > 0
+        }
+        return true
+    }
+    @Deprecated("The plain window still gets its answers this way") override fun onActivityResult(request: Int, result: Int, data: Intent?) { if (request == TRASH) trashing?.complete(result == RESULT_OK) }
+
+    companion object { const val TRASH = 2; val PEACH = 0xFFFDD8C0.toInt(); val SACK = 0xFF291D13.toInt() }
 }

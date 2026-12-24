@@ -3,8 +3,9 @@ import { back, color, go, unmeet, refresh, sack, toast, words } from './app.js';
 import { $, S, invoke, make, phone } from './base.js';
 import { COLORS, MARK } from './sack.js';
 import { each, still } from './spring.js';
+import { newer, renew } from './fresh.js';
 import { L, said } from './say.js';
-const home = $('#tags'); let all = [], stop = null, newer = null;
+const home = $('#tags'); let all = [], stop = null;
 const flat = (text, does, kind = '') => { const b = make('button', text, { className: 'flat ' + kind }); b.onclick = () => does(b); return b; };
 const MADE = {
   color() { const box = make('div', '', { className: 'sacks' }); for (const [key, c] of Object.entries(COLORS)) { const b = document.createElement('button'); b.style.background = c.sky; b.ariaPressed = (S.settings.color ?? 'peach') === key; b.ariaLabel = key; b.innerHTML = `<svg viewBox="22 14 210 220"><path fill="${c.sack}" fill-rule="evenodd" d="${MARK}"/></svg>`; b.onclick = () => { S.settings.color = key; invoke('set', { name: 'color', value: key }); color(key); for (const o of box.children) o.ariaPressed = o === b; sack.push(innerWidth / 2, 420, innerWidth * .2); kick(); }; box.append(b); } return [make('h3', L.color), box]; },
@@ -12,7 +13,7 @@ const MADE = {
   ai() { const b = make('button', '', { className: 'switch' }); b.role = 'switch'; b.ariaLabel = L.ai; b.ariaChecked = !!S.settings.chain; const more = flat(L.setup, async () => words(await invoke('chain', { on: true }))); more.hidden = !S.settings.chain; b.onclick = async () => { const on = !S.settings.chain; try { await invoke('chain', { on }); S.settings.chain = on; b.ariaChecked = on; more.hidden = !on; kick(); } catch (e) { toast(said(e)); } }; return [make('h3', L.ai), make('p', L.aiMore), b, more]; },
   you() {
     const forget = flat(L.forget, b => { if (b.dataset.sure) { invoke('forget').then(() => { for (const s of S.shots) s.seen = null; toast(L.forgot); S.settings.may = false; invoke('set', { name: 'may', value: false }); S.shots = []; unmeet(); go('may'); }, e => toast(said(e))); } else { b.dataset.sure = 1; b.textContent = L.sure; b.classList.add('go'); setTimeout(() => { delete b.dataset.sure; b.textContent = L.forget; b.classList.remove('go'); }, 3500); } }), out = [make('b', S.account ?? '')];
-    const up = flat(newer ? L.update(newer) : L.version(S.version), async b => { if (!newer) return invoke('browse', { link: 'https://dotmoon.vercel.app/snapsack' }); if (up.done) return invoke('reopen'); b.textContent = L.updating; try { await invoke('renew'); if (!phone) { up.done = true; b.textContent = L.restart; } } catch (e) { b.textContent = L.update(newer); toast(said(e)); } }, newer ? 'go' : ''); if (!newer) invoke('newest').then(v => { if (v) { newer = v; up.textContent = L.update(v); up.classList.add('go'); } }, () => {});
+    const up = flat(newer() ? L.update(newer()) : L.version(S.version), () => newer() ? renew() : invoke('browse', { link: 'https://dotmoon.vercel.app/snapsack' }), newer() ? 'go' : '');
     out.push(up, flat(L.privacy, () => invoke('browse', { link: 'https://dotmoon.vercel.app/privacy#snapsack' })), forget, flat(L.out, () => invoke('sign_out').catch(e => toast(said(e))))); return out; },
 };
 const kick = () => { for (const t of all) t.v += (Math.random() - .5) * 1.1; };

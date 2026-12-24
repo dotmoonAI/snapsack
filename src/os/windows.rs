@@ -62,3 +62,17 @@ pub fn pick() -> Result<Option<PathBuf>, String> {
         Ok(ask().ok())
     }).join().unwrap_or(Err("That didn’t work.".into()))
 }
+/// Into the Recycle Bin. Where there is none, Windows asks before anything is gone for good.
+pub fn bin(files: &[PathBuf]) -> Result<(), String> {
+    let files = files.to_vec();
+    std::thread::spawn(move || unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let went = || -> windows::core::Result<()> {
+            let work: IFileOperation = CoCreateInstance(&FileOperation, None, CLSCTX_ALL)?;
+            work.SetOperationFlags(FOFX_RECYCLEONDELETE | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING | FOF_SILENT | FOF_NOERRORUI)?;
+            for file in &files { if let Ok(item) = SHCreateItemFromParsingName::<_, _, IShellItem>(&HSTRING::from(file.as_path()), None) { work.DeleteItem(&item, None)?; } }
+            work.PerformOperations()
+        };
+        went().map_err(|_| "That didn’t work.".to_string())
+    }).join().unwrap_or(Err("That didn’t work.".into()))
+}

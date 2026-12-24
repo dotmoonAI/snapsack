@@ -4,8 +4,11 @@
 <meta name="viewport" content="width=device-width, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Snapsack</title>
 <link rel="stylesheet" href="app.css">
-<main id="stage"><div id="cards"></div><canvas id="cloth"></canvas></main>
+<main id="stage"><div id="count" aria-hidden="true" hidden></div><div id="cards"></div><canvas id="cloth"></canvas></main>
 <div id="ask"><i id="ghost" aria-hidden="true"></i><textarea rows="1" spellcheck="false" autocomplete="off" autocapitalize="sentences" enterkeyhint="search"></textarea></div>
+<button id="fresh" hidden><i></i><span></span></button>
+<div id="cover" hidden></div>
+<div id="sky" aria-hidden="true"></div>
 <section id="say" aria-live="polite"></section>
 <div id="inside" hidden><div id="wall"></div></div>
 <div id="tags" hidden></div>

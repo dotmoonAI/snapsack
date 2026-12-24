@@ -1,4 +1,4 @@
-//! Your screenshots, and what is known about them. The pictures stay where they are and are never changed. What the server said
+//! Your screenshots, and what is known about them. The pictures stay where they are and are never changed, until you clear the sack. What the server said
 //! about each one is a line in one small file on this computer.
 use crate::{account, os, update::OFFLINE, words, App, Reply};
 use base64::{prelude::BASE64_STANDARD, Engine};
@@ -78,6 +78,15 @@ impl Shots {
     fn learn(&self, id: &str, seen: Value) { self.write(&line(id, None, Some(&seen))); self.known.lock().unwrap().entry(id.into()).or_default().seen = Some(seen); }
     pub fn forget(&self) -> std::io::Result<()> { for k in self.known.lock().unwrap().values_mut() { k.seen = None } let _ = fs::remove_dir_all(self.data.join("small")); self.tidy() }
 
+    pub fn clear(&self, ids: &[String], bin: impl Fn(&[PathBuf]) -> Reply<()>) -> Reply<()> {
+        let shots: Vec<Shot> = { let all = self.all.lock().unwrap(); ids.iter().filter_map(|id| all.get(id).cloned()).filter(|s| s.path.is_file()).collect() };
+        if shots.is_empty() { return Ok(()) }
+        let went = bin(&shots.iter().map(|s| s.path.clone()).collect::<Vec<_>>());
+        // Some can still be there, when another app holds on to them. Those keep what is known.
+        for s in shots.iter().filter(|s| !s.path.exists()) { self.known.lock().unwrap().remove(&s.id); let _ = fs::remove_file(self.data.join("small").join(format!("{}.jpg", s.id))); }
+        let _ = self.tidy();
+        went
+    }
     /// A picture for the page, `/small/id` or `/full/id`.
     pub fn picture(&self, path: &str) -> Option<(&'static str, Vec<u8>)> {
         let (size, id) = path.trim_start_matches('/').split_once('/')?;
@@ -136,11 +145,14 @@ pub async fn look(app: AppHandle, id: String) -> Reply<Value> {
     let shot = app.state::<App>().shots.one(&id).ok_or("It’s gone.")?;
     if let Some(seen) = shot.seen { return Ok(seen) }
     let small = tauri::async_runtime::spawn_blocking(move || shrink(&shot.path, 1400, 74)).await.map_err(|e| e.to_string())?.map_err(|_| "That didn’t work.")?;
-    let seen = wish(&app, json!({ "do": "look", "picture": format!("data:image/jpeg;base64,{}", BASE64_STANDARD.encode(small)) }), 60).await?;
+    let seen = wish(&app, json!({ "do": "look", "tongue": if app.state::<App>().portuguese { "pt" } else { "en" }, "picture": format!("data:image/jpeg;base64,{}", BASE64_STANDARD.encode(small)) }), 60).await?;
     if !seen.is_object() || seen["about"].as_str().unwrap_or("").is_empty() { return Err("That didn’t work.".into()) }
     app.state::<App>().shots.learn(&id, seen.clone());
     Ok(seen)
 }
+/// Moves the files to the bin of this computer, where you can still get them back, and forgets what was on them. Only files that are in the list.
+#[tauri::command(async)]
+pub fn clear(app: AppHandle, ids: Vec<String>) -> Reply<bool> { app.state::<App>().shots.clear(&ids, os::bin).map(|_| true) }
 /// What somebody means, or which one it is. No picture goes with it.
 #[tauri::command]
 pub async fn ask(app: AppHandle, wish: Value) -> Reply<Value> { if matches!(wish["do"].as_str(), Some("plan" | "pick")) { self::wish(&app, wish, 20).await } else { Err("That didn’t work.".into()) } }
@@ -182,6 +194,23 @@ mod tests {
         again.forget().unwrap();
         assert!(Shots::open(data.path()).list(&places).iter().all(|s| s.seen.is_none() && s.wide > 0));
         assert_eq!(again.list(&[Place { on: false, ..places[0].clone() }]).len(), 0);
+    }
+    #[test]
+    fn clears_only_what_you_said() {
+        let (home, data) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        for name in ["a.png", "b.png", "held.png"] { paint(&home.path().join(name), 40, 30) }
+        fs::write(home.path().join("note.txt"), "x").unwrap();
+        let places = [Place { name: "x".into(), path: home.path().into(), on: true }];
+        let shots = Shots::open(data.path());
+        let all = shots.list(&places);
+        for s in &all { shots.learn(&s.id, json!({ "about": s.name })) }
+        let id = |name: &str| all.iter().find(|s| s.name == name).unwrap().id.clone();
+        let went = shots.clear(&[id("a.png"), id("held.png"), "nothing".into(), "../note.txt".into()], |files| { assert_eq!(files.len(), 2); for f in files.iter().filter(|f| !f.ends_with("held.png")) { fs::remove_file(f).unwrap() } Err("held".into()) });
+        assert!(went.is_err());
+        let left = Shots::open(data.path()).list(&places);
+        let mut names: Vec<_> = left.iter().map(|s| (s.name.as_str(), s.seen.is_some())).collect(); names.sort();
+        assert_eq!(names, [("b.png", true), ("held.png", true)]);
+        assert!(!fs::read_to_string(data.path().join(FILE)).unwrap().contains(&id("a.png")));
     }
     #[test]
     fn keeps_your_folders() {

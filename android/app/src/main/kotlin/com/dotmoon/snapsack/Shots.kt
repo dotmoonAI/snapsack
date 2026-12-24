@@ -43,7 +43,7 @@ class Known(private val file: File) {
     @Synchronized fun forget() { seen.clear(); file.delete() }
 }
 
-/** The screenshots on this phone. They stay where they are and are never changed. */
+/** The screenshots on this phone. They stay where they are and are never changed, until you clear the sack. */
 class Shots(private val app: Context) {
     class Shot(val id: String, val name: String, val time: Long, val wide: Int, val high: Int, val place: String, val uri: Uri)
     private val known = Known(File(app.filesDir, "seen.jsonl"))
@@ -94,6 +94,8 @@ class Shots(private val app: Context) {
 
     private fun one(id: String) = all[id] ?: throw Problem(GONE)
     fun uri(id: String) = one(id).uri
+    /** The number of a picture stays the same in the trash, so it can come back from there too. */
+    fun uris(ids: List<String>): List<Uri> = ids.mapNotNull { it.substringBefore('-').toLongOrNull() }.map { ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, it) }
     /** A copy that is at most this long. See-through parts turn white. */
     private fun shrink(uri: Uri, most: Int, good: Int): ByteArray {
         val full = ImageDecoder.decodeBitmap(ImageDecoder.createSource(app.contentResolver, uri)) { decoder, info, _ ->
@@ -121,7 +123,7 @@ class Shots(private val app: Context) {
     suspend fun look(id: String, ask: suspend (JSONObject) -> JSONObject): JSONObject {
         known[id]?.let { return it }
         val data = java.util.Base64.getEncoder().encodeToString(shrink(one(id).uri, 1400, 74))
-        val seen = ask(JSONObject().put("do", "look").put("picture", "data:image/jpeg;base64,$data"))
+        val seen = ask(JSONObject().put("do", "look").put("tongue", if (java.util.Locale.getDefault().language == "pt") "pt" else "en").put("picture", "data:image/jpeg;base64,$data"))
         if (seen.optString("about").isEmpty()) throw Problem(FAILED)
         known[id] = seen
         return seen

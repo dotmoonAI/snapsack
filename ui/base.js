@@ -2,7 +2,7 @@
 import { MARK } from './sack.js';
 export const { invoke } = window.__TAURI__.core, { listen } = window.__TAURI__.event, $ = s => document.querySelector(s);
 export const phone = !!window.PHONE, touch = matchMedia('(pointer: coarse)').matches || phone, windows = navigator.userAgent.includes('Windows');
-/** Everything the app knows right now. `mode` is one of door, may, home, found, inside, tags. */
+/** Everything the app knows right now. `mode` is one of door, may, home, found, inside, tags, clear, fresh. */
 export const S = { mode: '', shots: [], settings: {}, account: null, version: '', folders: [], cur: 0, found: [], sure: false, asked: '', turn: 0, slow: '' };
 export const pic = (id, size = 'small') => window.pretend ? window.pretend(id, size) : phone ? `https://snapsack.invalid/${size}/${id}` : windows ? `http://shot.localhost/${size}/${id}` : `shot://localhost/${size}/${id}`;
 export const buzz = () => { if (phone) invoke('buzz').catch(() => {}); };
