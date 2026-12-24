@@ -1,4 +1,4 @@
-// Checks the finding without an app: node tests/seek.mjs
+// Checks the finding without an app: node tests/seek.test.mjs
 import { off, rank, when } from '../ui/seek.js';
 const now = new Date(2026, 11, 24, 3, 15), day = (y, m, d) => +new Date(y, m - 1, d); let bad = 0, n = 0; const is = (what, a, b) => { n++; if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; console.log('WRONG', what, JSON.stringify(a), 'is not', JSON.stringify(b)); } };
 const span = (text, from, to) => { const s = when(text, now).span; is(text, s && [s[0], s[1] + 1], from && [from, to]); }, one = (text, y, m, d) => span(text, day(y, m, d), day(y, m, d + 1));

@@ -41,7 +41,7 @@ export class Sack {
   thread(x) { const a = this.lean(x), deep = (28 + 9 * Math.sin(a * 7.2 + 1.1 + Math.sin(this.t * .5) * .35) + 3.500 * Math.sin(this.t * .9 + a * 5)) * Math.max(.72, this.k); return [x - Math.sin(a) * deep * .6, this.still(x) + deep + this.wave(x) * .82]; }
   knot() { const x = this.W * (this.slim ? .74 : .7257); return this.thread(x); }
   draw(g, { string = true } = {}) {
-    const { W, H, k, color: c } = this; if (this.top > H + 40) return; g.fillStyle = c.sack; g.beginPath(); g.moveTo(-20, H + 20); g.lineTo(-20, this.rim(0)); const step = Math.max(8, W / 90); for (let x = 0; x <= W; x += step) g.lineTo(x, this.rim(x)); g.lineTo(W + 20, this.rim(W)); g.lineTo(W + 20, H + 20); g.closePath(); g.fill();
+    const { W, H, k, color: c } = this; if (this.top > H + 40) return; g.fillStyle = c.sack; g.beginPath(); g.moveTo(-20, H + 20); const step = Math.max(8, W / 90); for (let x = -20; x < W + 20 + step; x += step) g.lineTo(x, this.rim(x)); g.lineTo(W + 20 + step, H + 20); g.closePath(); g.fill();
     if (this.top < -this.R * .4 || this.top + this.R * .5 < 0) return;
     // The folds of the cloth.
     g.lineCap = g.lineJoin = 'round'; g.strokeStyle = c.fold; g.lineWidth = 10 * Math.max(.7, k); const sx = W / 1440, sy = this.R / 1140, long = this.slim ? .74 : 1;
@@ -50,7 +50,7 @@ export class Sack {
   }
   string(g) {
     const { W, color: c } = this, k = Math.max(.72, this.k), step = Math.max(10, W / 60); g.strokeStyle = g.fillStyle = c.string; g.lineCap = g.lineJoin = 'round'; g.lineWidth = 13 * k; g.beginPath(); for (let x = -30; x <= W + 30; x += step) g.lineTo(...this.thread(x)); g.stroke();
-    const [x, y] = this.knot(), a = this.bow.a, pull = this.bow.pull, s = k * (this.slim ? 1.02 : 1), sway = Math.sin(this.t * 1.1) * .035; g.save(); g.translate(x, y); g.rotate(this.lean(x) * .3); g.scale(s, s); g.lineWidth = 13;
+    const [x, y] = this.knot(), a = this.bow.a, pull = this.bow.pull, s = k * (this.slim ? .86 : 1), sway = Math.sin(this.t * 1.1) * .035; g.save(); g.translate(x, y); g.rotate(this.lean(x) * .3); g.scale(s, s); g.lineWidth = 13;
     // One loop and two ends.
     g.save(); g.rotate(a * .5 + sway); g.scale(1 - pull * .7, 1 - pull * .45); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(58, -24, 134, 0, 128, 50); g.bezierCurveTo(122, 100, 62, 102, 36, 60); g.bezierCurveTo(24, 40, 12, 14, 0, 0); g.stroke(); g.restore();
     g.save(); g.rotate(a * .9 - sway); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-18, 24, -34, 54, -62 - pull * 30, 74 + pull * 40); g.stroke(); g.restore(); g.save(); g.rotate(a * 1.1 + sway * 1.4); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(16, 34, 34, 56, 32, 98 + pull * 70); g.stroke(); g.restore();

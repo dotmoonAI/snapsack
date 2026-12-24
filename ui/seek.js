@@ -43,12 +43,12 @@ function hit(bag, w) {
   return best;
 }
 /** The ones that fit, the best first. `more` is what the server understood. */
-export function rank(shots, text, more = null, now = new Date()) {
-  const own = when(text, now), at = d => { const [y, m, n] = d.split('-').map(Number); return +new Date(y, m - 1, n); }, span = more?.from || more?.to ? [more.from ? at(more.from) : 0, more.to ? at(more.to) + 864e5 - 1 : Infinity] : own.span;
+export function rank(shots, text, more = null, now = new Date(), any = false) {
+  const own = when(text, now), at = d => { const [y, m, n] = d.split('-').map(Number); return +new Date(y, m - 1, n); }, span = more?.from || more?.to ? [more.from ? at(more.from) : 0, more.to ? at(more.to) + 864e5 - 1 : Infinity] : own.span; if (any) { if (!span || !own.words.length) return []; more = more && { ...more, from: '', to: '' }; }
   const words = new Map(own.words.map(w => [w, 1])), add = (list, k) => { for (const one of list ?? []) for (const w of split(one)) if (!SKIP.has(w) && !words.has(w)) words.set(w, k); }; if (more) { add(more.people, 1); add([more.app], .9); add(more.words, .45); if (more.kind) add([more.kind], .5); }
-  let pool = shots; if (span) { const inside = shots.filter(s => s.time >= span[0] && s.time <= span[1]); if (inside.length) pool = inside; else if (!words.size) return []; }
+  let pool = shots; if (span && !any) { const inside = shots.filter(s => s.time >= span[0] && s.time <= span[1]); if (inside.length) pool = inside; else if (!words.size) return []; }
   if (!words.size) return span ? [...pool].sort((a, b) => b.time - a.time).map(shot => ({ shot, score: 1 })) : [];
   const rows = pool.map(shot => ({ shot, bag: bag(shot), hits: [] })), list = [...words]; const rare = list.map(([w], i) => { let n = 0; for (const r of rows) if ((r.hits[i] = hit(r.bag, w)) > 0) n++; return Math.log(1 + rows.length / (1 + n)) + .3; });
   const all = list.reduce((n, [, k]) => n + (k === 1 ? 1 : 0), 0); for (const r of rows) { let whole = 0; r.score = list.reduce((sum, [, k], i) => { if (r.hits[i] && k === 1) whole++; return sum + r.hits[i] * k * rare[i]; }, 0) * (1 + (all ? whole / all : 0)); }
-  const good = rows.filter(r => r.score > 0).sort((a, b) => b.score - a.score || b.shot.time - a.shot.time), top = good[0]?.score ?? 0; const out = good.filter(r => r.score > top * .12).map(({ shot, score }) => ({ shot, score })); if (out.length || !span) return out; return [...pool].sort((a, b) => b.time - a.time).map(shot => ({ shot, score: .1 }));
+  const good = rows.filter(r => r.score > 0).sort((a, b) => b.score - a.score || b.shot.time - a.shot.time), top = good[0]?.score ?? 0; const out = good.filter(r => r.score > top * .12).map(({ shot, score }) => ({ shot, score })); if (out.length || !span || any) return out; return [...pool].sort((a, b) => b.time - a.time).map(shot => ({ shot, score: .1 }));
 }
