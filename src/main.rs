@@ -41,7 +41,8 @@ fn place(app: AppHandle, path: String, on: bool) { let mut places = app.state::<
 /// Asks you for one more folder. It says false when you changed your mind.
 #[tauri::command(async)]
 fn add_place(app: AppHandle) -> Reply<bool> {
-    let Some(path) = os::pick()? else { return Ok(false) };
+    // Nobody can press a button of Windows in a test.
+    let path = match std::env::var("SNAPSACK_PICK") { Ok(path) if cfg!(feature = "driven") => PathBuf::from(path), _ => match os::pick()? { Some(path) => path, None => return Ok(false) } };
     if !path.is_dir() { return Err("It’s gone.".into()) }
     let mut added: Vec<Value> = app.state::<App>().settings.lock().unwrap()["added"].as_array().cloned().unwrap_or_default();
     let path = path.to_string_lossy().to_string();
