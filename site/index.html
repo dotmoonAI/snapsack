@@ -1,1 +1,30 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Snapsack</title><body style="background:#000"></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Snapsack. Describe a screenshot, and it finds it.</title>
+<meta name="description" content="Describe a screenshot the way you remember it, and Snapsack finds it. Free, for Windows and Android. By DotMoon.">
+<meta property="og:title" content="Snapsack"><meta property="og:description" content="Describe a screenshot. Snapsack finds it."><meta property="og:type" content="website"><meta property="og:url" content="https://dotmoon.vercel.app/snapsack"><meta property="og:image" content="https://dotmoon.vercel.app/snapsack/card.png"><meta name="twitter:card" content="summary_large_image"><link rel="canonical" href="https://dotmoon.vercel.app/snapsack">
+<meta name="theme-color" content="#fdd8c0">
+<link rel="icon" href="/snapsack/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/snapsack/app/hanken-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="/snapsack/app/sack.js"><link rel="modulepreload" href="/snapsack/app/spring.js"><link rel="modulepreload" href="/snapsack/app/seek.js"><link rel="modulepreload" href="/snapsack/pics.js">
+<link rel="stylesheet" href="/snapsack/site.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<canvas id="sack" aria-hidden="true"></canvas>
+<header><a href="https://dotmoon.vercel.app/" translate="no">DotMoon</a><nav><a id="to" href="#film" data-t="Film" hidden>Film</a><a href="https://github.com/dotmoonAI/snapsack" translate="no">GitHub</a></nav></header>
+<main>
+  <section><h1 class="only" translate="no">Snapsack</h1><div class="say low"><p class="big" data-t="Describe a screenshot. Snapsack finds it.">Describe a screenshot. Snapsack finds it.</p><div class="get"></div><small data-t="Free on Windows and Android">Free on Windows and Android</small></div></section>
+  <section><label id="ask"><b aria-hidden="true"><span id="typed"></span><u></u></b><input type="text" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" data-l="Describe a screenshot" aria-label="Describe a screenshot"></label><div class="say low"><h2 id="about" aria-live="polite"></h2><p data-t="Go on, ask for another one.">Go on, ask for another one.</p></div></section>
+  <section><div class="say deep"><h2 data-t="It looks once, and remembers.">It looks once, and remembers.</h2><p id="seen"></p></div></section>
+  <section><div class="say sky"><h2 data-t="It’s your sack.">It’s your sack.</h2></div><div class="say low"><p data-t="Your screenshots stay on your device. Each one is read once, and DotMoon keeps no copy.">Your screenshots stay on your device. Each one is read once, and DotMoon keeps no copy.</p></div></section>
+  <section><div class="say low"><h2 data-t="Your AI can reach in too.">Your AI can reach in too.</h2><p data-t="Works with any app that speaks MCP.">Works with any app that speaks MCP.</p></div></section>
+  <section id="film" hidden><div id="show"><video id="video" preload="none" playsinline poster="/snapsack/poster.webp" src="/snapsack/film.mp4"></video><button id="play" type="button" data-l="Play the film" aria-label="Play the film"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M34 24Q34 14 43 19L84 43Q92 50 84 57L43 81Q34 86 34 76Z"/></svg></button></div><div class="say low"><h2 data-t="Press play.">Press play.</h2></div></section>
+  <section><div class="say low"><h2 data-t="What did you lose?">What did you lose?</h2><div class="get"></div><small><span data-t="Free on Windows and Android">Free on Windows and Android</span> · <a href="https://dotmoon.vercel.app/privacy#snapsack" data-t="Privacy">Privacy</a></small></div></section>
+</main>
+<script type="module" src="/snapsack/site.js"></script>
+</body>
+</html>

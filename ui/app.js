@@ -138,7 +138,7 @@ export async function copy(shot) {
 let told = ''; export function tell(force) {
   const parts = [], n = S.shots.length, left = waiting().length, { mode } = S; let key = mode;
   if (mode === 'door') { if (S.slow === 'browser') parts.push(make('p', L.waiting), row(pill(L.stop, () => { invoke('sign_in_stop'); S.slow = ''; tell(); }, 'quiet'))); else parts.push(make('p', L.door), row(...['Google', 'GitHub'].map(w => pill(LOGO[w] + w, () => enter(w.toLowerCase()))))); key += S.slow; }
-  else if (mode === 'may') { const no = S.allowed === 'no'; parts.push(make('p', no ? L.noaccess : L.may), make('small', phone ? L.mayPhone : L.mayPC), row(pill(bag() + (no ? L.allow : L.fill), fill))); key += no; }
+  else if (mode === 'may') { const no = S.allowed === 'no' && (S.asked || S.settings.may); parts.push(make('p', no ? L.noaccess : L.may), make('small', phone ? L.mayPhone : L.mayPC), row(pill(bag() + (no ? L.allow : L.fill), fill))); key += no; }
   else if (mode === 'home') {
     if (S.slow === 'searching') { parts.push(make('p', L.searching)); key += 's'; }
     else if (S.slow === 'nothing') { parts.push(make('p', L.nothing), make('small', left ? L.more(left) : L.again)); key += 'n' + S.asked; }
@@ -156,7 +156,7 @@ let gone; export function toast(text) { if (!text) return; const t = $('#toast')
 async function enter(provider) { S.slow = 'browser'; tell(); try { S.account = await invoke('sign_in', { provider }); S.slow = ''; clearInterval(show); S.settings.may ? home() : go('may'); buzz(); } catch (e) { S.slow = ''; tell(); toast(said(e)); } }
 /** You said yes. All of them come falling, and then it starts to look. */
 async function fill() {
-  if (phone) { S.allowed = await invoke('allow').catch(() => 'no'); if (S.allowed === 'no') return tell(true); } S.settings.may = true; invoke('set', { name: 'may', value: true }); await refresh(true); const first = S.shots.slice(0, 26); clearInterval(show); $('#say').classList.add('leaves'); if (first.length && !still.matches) { first.forEach((shot, i) => setTimeout(() => toss({ shot, sky: true, x: W * (.12 + .76 * ((i * .618 + .3) % 1)) }), 90 + i * 85)); await pause(first.length * 85 + 1150); } S.met = false; await tween(420, k => { born = 1 - k; dirty = true; }); S.met = true; home();
+  if (phone) { S.allowed = await invoke('allow').catch(() => 'no'); S.asked = true; if (S.allowed === 'no') return tell(true); } S.settings.may = true; invoke('set', { name: 'may', value: true }); await refresh(true); const first = S.shots.slice(0, 26); clearInterval(show); $('#say').classList.add('leaves'); if (first.length && !still.matches) { first.forEach((shot, i) => setTimeout(() => toss({ shot, sky: true, x: W * (.12 + .76 * ((i * .618 + .3) % 1)) }), 90 + i * 85)); await pause(first.length * 85 + 1150); } S.met = false; await tween(420, k => { born = 1 - k; dirty = true; }); S.met = true; home();
 }
 /** Back to before it knew you. */
 export function unmeet() { S.met = false; born = 1; field.value = ''; S.slow = ''; }

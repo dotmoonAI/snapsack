@@ -53,7 +53,7 @@ const word = text => spot(`[...document.querySelectorAll('.pill, .flat, .places 
 const S = what => inside(`const S = app.S; return ${what}`), mode = m => until(m, async () => await S('S.mode') === m), best = () => S('S.found[S.cur]?.seen?.about'), front = () => sh('dumpsys activity activities | grep topResumedActivity'), keyboard = () => /mInputShown=true/.test(sh('dumpsys input_method | grep mInputShown'));
 const type = text => sh(`input text '${text.replaceAll(' ', '%s')}'`), open = () => sh(`am start -n ${APP}/.MainActivity`);
 /** A button of Android itself. */
-const system = async (...names) => { const at = await until(names[0], () => { sh('uiautomator dump /sdcard/ui.xml'); const xml = sh('cat /sdcard/ui.xml'); for (const name of names) { const m = xml.match(new RegExp(`text="${name}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`)); if (m) return [(+m[1] + +m[3]) / 2, (+m[2] + +m[4]) / 2]; } return null; }, 30_000); sh(`input tap ${at.map(Math.round).join(' ')}`); };
+const system = async (...names) => { const at = await until(names[0], () => { sh('uiautomator dump /sdcard/ui.xml'); const xml = sh('cat /sdcard/ui.xml'); for (const name of names) { const m = xml.match(new RegExp(`text="${name}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`, 'i')); if (m) return [(+m[1] + +m[3]) / 2, (+m[2] + +m[4]) / 2]; } return null; }, 30_000); sh(`input tap ${at.map(Math.round).join(' ')}`); };
 
 try {
   sh('settings put secure show_ime_with_hard_keyboard 1'); open();
