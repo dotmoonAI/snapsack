@@ -17,12 +17,15 @@ const HOSTS = [
 ];
 const object = text => { const from = text.indexOf('{'); if (from < 0) return null; for (let to = text.lastIndexOf('}'); to > from; to = text.lastIndexOf('}', to - 1)) try { const o = JSON.parse(text.slice(from, to + 1)); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch {} return null; };
 
+/* Nobody gets forever: a site has twelve minutes, shared fairly by its models, and an answer that takes over half a minute is too slow for the app anyway. */
+const LIMIT = (env.CONTEST_MINUTES ?? 12) * 60_000, ONLY = (env.CONTEST_ONLY ?? '').toLowerCase();
 /** One picture, the way the server asks. */
-async function look(host, model, file, more) {
+async function look(host, model, file, more, end) {
   const picture = 'data:image/jpeg;base64,' + readFileSync(at(`tests/contest/${file}.jpg`)).toString('base64'); let why = '';
   for (let turn = 0, strict = true; turn < 6; turn++) {
+    if (Date.now() > end) return { got: null, ms: 0, neurons: 0, why: why || 'ran out of time' };
     const from = Date.now(); let r;
-    try { r = await fetch(host.url + '/chat/completions', { method: 'POST', signal: AbortSignal.timeout(60_000), headers: { authorization: `Bearer ${host.key}`, 'content-type': 'application/json' }, body: JSON.stringify({ model: model.id, temperature: 0, max_tokens: 900, ...(strict ? { response_format: { type: 'json_object' } } : {}), ...more, messages: [{ role: 'system', content: LOOK }, { role: 'user', content: [{ type: 'text', text: 'The screenshot:' }, { type: 'image_url', image_url: { url: picture } }] }] }) }); } catch (e) { why = e.name === 'TimeoutError' ? 'took over a minute' : 'no answer'; continue; }
+    try { r = await fetch(host.url + '/chat/completions', { method: 'POST', signal: AbortSignal.timeout(30_000), headers: { authorization: `Bearer ${host.key}`, 'content-type': 'application/json' }, body: JSON.stringify({ model: model.id, temperature: 0, max_tokens: 900, ...(strict ? { response_format: { type: 'json_object' } } : {}), ...more, messages: [{ role: 'system', content: LOOK }, { role: 'user', content: [{ type: 'text', text: 'The screenshot:' }, { type: 'image_url', image_url: { url: picture } }] }] }) }); } catch (e) { why = e.name === 'TimeoutError' ? 'took over 30 seconds' : 'no answer'; continue; }
     if (r.status === 429 || r.status >= 500) { why = `busy (${r.status})`; await r.body?.cancel(); const pause = Math.min(65, +r.headers.get('retry-after') || 5 * 2 ** turn); await wait(pause * (env.CONTEST_URL ? 1 : 1000)); continue; }
     if (!r.ok) { why = `${r.status} ${(await r.text()).replace(/\s+/g, ' ').slice(0, 140)}`; if (strict) { strict = false; continue; } break; }
     const said = await r.json().catch(() => null), text = said?.choices?.[0]?.message?.content, got = typeof text === 'string' ? object(text) : text && typeof text === 'object' ? text : null, use = said?.usage ?? {};
@@ -32,15 +35,15 @@ async function look(host, model, file, more) {
   return { got: null, ms: 0, neurons: 0, why };
 }
 const plain = s => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), middle = l => l.length ? [...l].sort((a, b) => a - b)[l.length >> 1] : 0;
-async function run(host, model, more) {
-  const rows = []; for (const a of answers) { rows.push({ a, ...await look(host, model, a.file, more) }); if (rows.length === 3 && !rows.some(r => r.got)) break; }
+async function run(host, model, more, end) {
+  const rows = []; for (const a of answers) { rows.push({ a, ...await look(host, model, a.file, more, end) }); if (rows.length === 3 && !rows.some(r => r.got)) break; }
   const good = rows.filter(r => r.got), shots = good.map((r, i) => ({ id: r.a.file, name: '', time: 1.7e12 - i * 864e5, seen: { about: '', text: '', app: '', people: [], words: [], ...r.got } }));
   let read = 0, must = 0, kinds = 0; for (const { a, got } of rows) { must += a.must.length; if (!got) continue; const all = plain([got.about, got.text, got.app, got.people, got.words].flat().join(' \n ')); read += a.must.filter(m => new RegExp(m).test(all)).length; kinds += a.kind.includes(got.kind); }
   const asks = answers.flatMap(a => a.ask.map(ask => [a.file, ask])), found = asks.filter(([file, ask]) => { try { return rank(shots, ask, null, new Date(1.7e12))[0]?.shot.id === file; } catch { return false; } }).length;
   const neurons = good.length ? good.reduce((n, r) => n + r.neurons, 0) / good.length : 0;
   return { host: host.name, model: model.id, calm: more !== undefined, found: found / asks.length, read: read / must, kinds: kinds / answers.length, answered: good.length / answers.length, ms: middle(good.map(r => r.ms)), day: neurons ? Math.floor(10000 / neurons) : model.day, why: rows.find(r => r.why)?.why ?? '' };
 }
-const all = (await Promise.all(HOSTS.filter(h => h.key).map(async host => { const out = []; for (const model of host.models) { let one = await run(host, model); console.log(`${host.name} ${model.id}: finds ${Math.round(one.found * 100)}% ${one.why}`); if (one.answered < .7) { const calm = await run(host, model, host.calm); if (calm.found > one.found) one = calm; } out.push(one); } return out; }))).flat();
+const all = (await Promise.all(HOSTS.filter(h => h.key && h.name.toLowerCase().includes(ONLY)).map(async host => { const out = []; for (const model of host.models) { const end = Date.now() + LIMIT / host.models.length; let one = await run(host, model, undefined, end); console.log(`${host.name} ${model.id}: finds ${Math.round(one.found * 100)}% ${one.why}`); if (one.answered < .7 && Date.now() < end) { const calm = await run(host, model, host.calm, end); if (calm.found > one.found) one = calm; } out.push(one); } return out; }))).flat();
 if (!all.length) { console.error('Nobody can take part yet. Add at least one key.'); process.exit(1); }
 // Finding is what the app is for. Reading comes next, then the time you wait.
 for (const o of all) o.points = Math.round(100 * (o.found * .6 + o.read * .25 + o.kinds * .05 + (o.ms ? Math.max(0, 1 - o.ms / 15000) : 0) * .1)); all.sort((a, b) => b.points - a.points);

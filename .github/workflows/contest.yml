@@ -1,17 +1,21 @@
 # Press "Run workflow" and the free models compete. The table is on the page of the run.
 name: Contest
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      only: { description: 'Who takes part', type: choice, options: [Everyone, Cloudflare, Groq, OpenRouter], default: Everyone }
 permissions: { contents: read }
 jobs:
   contest:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node tools/contest.mjs
         env:
+          CONTEST_ONLY: ${{ inputs.only == 'Everyone' && '' || inputs.only }}
           CLOUDFLARE_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT }}
           CLOUDFLARE_KEY: ${{ secrets.CLOUDFLARE_KEY }}
           GROQ_KEY: ${{ secrets.GROQ_KEY }}
