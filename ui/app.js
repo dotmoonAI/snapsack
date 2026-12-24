@@ -1,5 +1,5 @@
 // Snapsack. You say what you remember, and the sack gives it back.
-import { $, S, bag, buzz, invoke, line, listen, make, phone, pic, pill, touch } from './base.js';
+import { $, S, bag, bars, buzz, invoke, line, listen, make, phone, pic, pill, touch } from './base.js';
 import { Sack, COLORS, CARDS, name } from './sack.js';
 import { Body, clamp, each, mix, pause, still, tween } from './spring.js';
 import { L, said, speak, tongue } from './say.js';
@@ -24,7 +24,7 @@ function measure() {
 }
 /** Goes to another part of the app. Everything moves there from where it is. */
 export function go(mode, { keep = false } = {}) {
-  const was = S.mode; S.mode = mode; if (was) document.body.classList.remove(was); document.body.classList.add(mode); document.body.classList.toggle('dark', mode === 'inside');
+  const was = S.mode; S.mode = mode; if (was) document.body.classList.remove(was); document.body.classList.add(mode); document.body.classList.toggle('dark', mode === 'inside'); bars(mode === 'inside');
   $('#ask').classList.toggle('gone', !['home', 'found'].includes(mode)); field.disabled = !['home', 'found'].includes(mode); $('#back').hidden = !['found', 'inside', 'tags'].includes(mode); $('#bow').hidden = !['home', 'found'].includes(mode); if (mode !== 'found') { S.found = mode === 'inside' && keep ? S.found : []; S.cur = 0; }
   top.go({ y: HOME[mode]() }, was ? { stiff: 105, loose: .8 } : { stiff: 60, loose: .72 }); if (was) sack.push(W * .5, was === 'inside' || mode === 'found' ? -170 : 140, W * .4);
   if (mode === 'inside') inside(true); else if (was === 'inside') inside(false); if (mode === 'tags') tags(true); else if (was === 'tags') tags(false); if (mode === 'home' && !touch) setTimeout(() => field.focus({ preventScroll: true }), 30);
@@ -161,7 +161,7 @@ async function fill() {
 /** Back to before it knew you. */
 export function unmeet() { S.met = false; born = 1; field.value = ''; S.slow = ''; }
 function home() { S.met = true; live(); go('home'); look(); }
-export const color = key => { const c = COLORS[key] ?? COLORS.peach; sack.color = c; for (const k of ['sky', 'sack', 'fold', 'string', 'ink']) root.style.setProperty('--' + k, c[k]); dirty = true; };
+export const color = key => { const c = COLORS[key] ?? COLORS.peach; sack.color = c; for (const k of ['sky', 'sack', 'fold', 'string', 'ink']) root.style.setProperty('--' + k, c[k]); dirty = true; bars(S.mode === 'inside'); };
 
 /** Gets the list again. What is new falls in. */
 async function refresh(quiet) {

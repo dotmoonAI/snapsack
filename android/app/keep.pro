@@ -1,0 +1,1 @@
+-keepclassmembers class com.dotmoon.snapsack.Page$Native { @android.webkit.JavascriptInterface <methods>; }

@@ -1,6 +1,6 @@
 // One screenshot, as big as it goes. It grows out of its place, and goes back into it.
 import { copy, date, does } from './app.js';
-import { $, pic } from './base.js';
+import { $, S, bars, pic } from './base.js';
 import { find } from './inside.js';
 import { Body, clamp } from './spring.js';
 import { L } from './say.js';
@@ -13,8 +13,8 @@ class One {
 }
 /** Without a list it closes. `where` says where one belongs. */
 export function view(list, i, from, where) {
-  if (!list) { if (!now) return false; const { one, back } = now, at = back(now.i) ?? find(one.shot) ?? null, el = at?.el; home.classList.remove('on'); if (now.hid) now.hid.style.opacity = ''; if (el) el.style.opacity = 0; now = null; one.body.go(at ? { x: at.x, y: at.y, w: at.w, h: at.h } : { y: innerHeight + 40 }, { stiff: 210, loose: .86, then: () => { if (el) el.style.opacity = ''; if (!now) { home.hidden = true; home.replaceChildren(); } } }); return true; }
-  home.replaceChildren(); home.hidden = false; const dim = document.createElement('div'), when = document.createElement('div'); dim.className = 'dim'; when.className = 'when'; const bar = document.createElement('div'); bar.className = 'does'; home.append(dim, when, bar); dim.onclick = () => view(); const shot = list[i], big = room(shot); now = { list, i, back: where, one: new One(shot, from ? { x: from.x, y: from.y, w: from.w, h: from.h } : { ...big, y: innerHeight }) }; if (from?.el) { now.hid = from.el; from.el.style.opacity = 0; } now.one.body.go(big, { stiff: 190, loose: .8 }); tell(); requestAnimationFrame(() => home.classList.add('on'));
+  if (!list) { if (!now) return false; bars(S.mode === 'inside'); const { one, back } = now, at = back(now.i) ?? find(one.shot) ?? null, el = at?.el; home.classList.remove('on'); if (now.hid) now.hid.style.opacity = ''; if (el) el.style.opacity = 0; now = null; one.body.go(at ? { x: at.x, y: at.y, w: at.w, h: at.h } : { y: innerHeight + 40 }, { stiff: 210, loose: .86, then: () => { if (el) el.style.opacity = ''; if (!now) { home.hidden = true; home.replaceChildren(); } } }); return true; }
+  home.replaceChildren(); home.hidden = false; bars(true); const dim = document.createElement('div'), when = document.createElement('div'); dim.className = 'dim'; when.className = 'when'; const bar = document.createElement('div'); bar.className = 'does'; home.append(dim, when, bar); dim.onclick = () => view(); const shot = list[i], big = room(shot); now = { list, i, back: where, one: new One(shot, from ? { x: from.x, y: from.y, w: from.w, h: from.h } : { ...big, y: innerHeight }) }; if (from?.el) { now.hid = from.el; from.el.style.opacity = 0; } now.one.body.go(big, { stiff: 190, loose: .8 }); tell(); requestAnimationFrame(() => home.classList.add('on'));
 }
 function tell() { const { shot } = now.one, [d, h] = date(shot.time), when = home.querySelector('.when'), t = document.createElement('span'); when.textContent = d + ' '; t.textContent = h; when.append(t); home.querySelector('.does').replaceChildren(...does(shot, 'small quiet').children); }
 function turn(by) { if (!now) return; const to = clamp(now.i + by, 0, now.list.length - 1), W = innerWidth, was = now.one; if (to === now.i) { const at = room(was.shot); was.body.v.x = -by * 900; was.body.go(at, { stiff: 220, loose: .7 }); return; } if (now.hid) { now.hid.style.opacity = ''; now.hid = null; } const next = now.list[to], big = room(next); was.body.go({ x: by > 0 ? -was.body.at.w - 60 : W + 60 }, { stiff: 170, loose: .95, then: () => was.el.remove() }); now.i = to; now.one = new One(next, { ...big, x: by > 0 ? W + 60 : -big.w - 60 }); now.one.body.go(big, { stiff: 170, loose: .86 }); tell(); }

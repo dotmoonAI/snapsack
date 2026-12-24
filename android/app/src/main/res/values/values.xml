@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="name" translatable="false">Snapsack</string>
+    <color name="peach">#FDD8C0</color>
+    <style name="Window" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/peach</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31" xmlns:tools="http://schemas.android.com/tools">@color/peach</item>
+    </style>
+</resources>
