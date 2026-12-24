@@ -17,7 +17,10 @@ const is = (a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Er
 const about = JSON.parse(readFileSync(SHOTS + 'seen.json', 'utf8')), desk = mkdtempSync(join(tmpdir(), 'shots-')), stamp = days => { const d = new Date(Date.now() - days * 864e5), two = v => String(v).padStart(2, '0'); return `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`; };
 function put(name, days, to = 'Pictures/Screenshots') { const end = name === 'code' ? 'png' : 'jpg', file = join(desk, `Screenshot_${stamp(days)}_${name}.${end}`); copyFileSync(`${SHOTS}${name}.${end}`, file); sh(`mkdir -p /sdcard/${to}`); adb('push', file, `/sdcard/${to}/`); }
 const scan = () => sh('content call --method scan_volume --uri content://media --arg external_primary');
-put('code', 1); put('ana', 7); put('map', 9); put('shoes', 20); put('ticket', 3, 'DCIM/Camera'); scan();
+put('code', 1); put('ana', 7); put('map', 9); put('shoes', 20); put('ticket', 3, 'DCIM/Camera');
+// Right after it starts, Android can forget to look at new files. Nobody can find what Android itself doesn't know.
+const known = () => (sh('content query --uri content://media/external/images/media --projection _display_name').match(/Screenshot_/g) ?? []).length;
+for (let i = 0; i < 30 && known() < 5; i++) { scan(); await wait(1500); } console.log(`Android knows ${known()} pictures`);
 
 // ---- the server: who you are, and what is on a screenshot. The newest comes first.
 const seen = { looked: [], wishes: [] }, order = ['code', 'ana', 'map', 'shoes', 'wifi']; let broken = '';

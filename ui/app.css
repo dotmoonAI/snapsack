@@ -53,4 +53,4 @@ header { position: fixed; left: 0; right: 0; top: 0; height: 46px; z-index: 10; 
 .phone #frame { display: none; } .phone header { height: 0; } @media (max-width: 700px) { body { font-size: 16px; } #say p { font-size: 22px; max-width: 15em; } #say small { font-size: 14.500px; } .pill { height: 54px; padding: 0 22px; font-size: 17px; } .pill.small { height: 46px; padding: 0 16px; font-size: 15px; gap: 8px; } #bow { width: 116px; height: 100px; } }
 .phone #say p { white-space: pre-line; }
 @media (max-height: 560px) { #say small { display: none; } #say .row { margin-top: 12px; } .pill { height: 46px; } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: 0s !important; } }

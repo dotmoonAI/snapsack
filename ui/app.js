@@ -94,7 +94,7 @@ let show = 0; function jumps() { clearInterval(show); let i = 0; const one = () 
 
 function write() {
   const text = field.value, small = W < 700, wide = Math.min(W * .88, 1080), pen = write.pen ??= document.createElement('canvas').getContext('2d'); pen.font = '680 100px Hanken'; pen.letterSpacing = '-4.5px'; const long = Math.max(1, pen.measureText(text || L.what).width * 1.03 / 100), found = S.mode === 'found', most = found ? (small ? 32 : 46) : small ? 52 : clamp(H * .125, 48, 104), room = found ? (small ? 74 : 64) : HOME[S.mode]?.() - (small ? 130 : 150) - 40; let big = 0;
-  for (let lines = 1; lines <= 4; lines++) { const size = Math.min(most, wide * lines * (lines > 1 ? .86 : .98) / long, room / lines / 1.07); if (size > big + 3) big = size; } big = Math.max(big, small ? 20 : 22);
+  for (let lines = 1; lines <= (text ? 4 : 1); lines++) { const size = Math.min(most, wide * lines * (lines > 1 ? .86 : .98) / long, room / lines / 1.07); if (size > big + 3) big = size; } big = Math.max(big, small ? 20 : 22);
   root.style.setProperty('--big', big.toFixed(1) + 'px'); field.style.height = 'auto'; field.style.height = field.scrollHeight + 'px'; $('#ask').classList.toggle('has', !!text); ghost.textContent = L.what;
   const safe = parseFloat(getComputedStyle(root).getPropertyValue('--top')) || 0, peek = Math.min(H * .15, 120); root.style.setProperty('--at', (found ? safe + (small ? H * .085 : Math.max(62, H * .095)) : Math.max(safe + 90, ((HOME[S.mode]?.() ?? H) - (S.shots.length ? peek : 0) + safe) / 2 + (small ? 6 : 12))) + 'px');
 }
