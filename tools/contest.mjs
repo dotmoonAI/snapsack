@@ -1,17 +1,21 @@
 // Lets free models compete for the job of looking at screenshots. Every one gets the same pictures and the same question as in
 // the real app. Then the app's own search has to find each picture again, only from what that model wrote about it.
 //   CLOUDFLARE_ACCOUNT, CLOUDFLARE_KEY, GROQ_KEY, OPENROUTER_KEY    Who has no key doesn't take part.
-import { appendFileSync, readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import answers from '../tests/contest/answers.mjs';
 import { rank } from '../ui/seek.js';
 const env = process.env, wait = ms => new Promise(r => setTimeout(r, ms)), at = f => new URL('../' + f, import.meta.url);
 // The question comes out of the server itself, so that it is always the same one.
 const server = readFileSync(at('server/snapsack.ts'), 'utf8'), KINDS = JSON.parse(server.match(/const KINDS = (\[.*?\]);/s)[1].replaceAll("'", '"')), LOOK = server.match(/const LOOK = `(.*?)`;/s)[1].replace("${KINDS.join(', ')}", KINDS.join(', '));
 
+// What comes back is cleaned up the way the server does it, so nobody loses for writing a list as one line.
+const cut = (what, most) => typeof what === 'string' ? what.replace(/\u0000/g, '').trim().slice(0, most) : '', list = (what, many, most) => { const all = Array.isArray(what) ? what : typeof what === 'string' ? what.split(/[,;\n]/) : []; return [...new Set(all.map(w => cut(w, most)).filter(Boolean))].slice(0, many); };
+const clean = got => { if (!got) return null; const about = cut(got.about, 400), text = cut(got.text, 2000); return about || text ? { about, text, app: cut(got.app, 40), kind: KINDS.includes(String(got.kind)) ? got.kind : 'other', people: list(got.people, 12, 60), words: list(got.words, 20, 40) } : null; };
+
 // `cost` is Cloudflare's: neurons for a million words in and out. There are 10,000 free ones a day. `day` is what others allow in a day.
 const HOSTS = [
   { name: 'Cloudflare', url: env.CONTEST_URL ?? `https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT}/ai/v1`, key: env.CLOUDFLARE_ACCOUNT && env.CLOUDFLARE_KEY, calm: { chat_template_kwargs: { enable_thinking: false } }, models: [
-    { id: '@cf/meta/llama-4-scout-17b-16e-instruct', cost: [24545, 77273] }, { id: '@cf/mistralai/mistral-small-3.1-24b-instruct', cost: [31876, 50488] }, { id: '@cf/meta/llama-3.2-11b-vision-instruct', cost: [4410, 61493] }, { id: '@cf/google/gemma-4-26b-a4b-it', cost: [9091, 27273] }, { id: '@cf/qwen/qwen3.8-27b', cost: [40909, 290909] }] },
+    { id: '@cf/meta/llama-4-scout-17b-16e-instruct', cost: [24545, 77273] }, { id: '@cf/mistralai/mistral-small-3.1-24b-instruct', cost: [31876, 50488] }, { id: '@cf/google/gemma-4-26b-a4b-it', cost: [9091, 27273] }, { id: '@cf/qwen/qwen3.8-27b', cost: [40909, 290909] }] },
   { name: 'Groq', url: env.CONTEST_URL ?? 'https://api.groq.com/openai/v1', key: env.GROQ_KEY, calm: { reasoning_effort: 'none' }, models: [{ id: 'qwen/qwen3.8-27b', day: 100 }] },
   { name: 'OpenRouter', url: env.CONTEST_URL ?? 'https://openrouter.ai/api/v1', key: env.OPENROUTER_KEY, calm: { reasoning: { enabled: false } }, models: [{ id: 'particle-ai/particle-1:free', day: 50 }, { id: 'google/gemma-4-31b-it:free', day: 50 }] },
 ];
@@ -30,16 +34,18 @@ async function look(host, model, file, more, end) {
     if (!r.ok) { why = `${r.status} ${(await r.text()).replace(/\s+/g, ' ').slice(0, 140)}`; if (strict) { strict = false; continue; } break; }
     const said = await r.json().catch(() => null), text = said?.choices?.[0]?.message?.content, got = typeof text === 'string' ? object(text) : text && typeof text === 'object' ? text : null, use = said?.usage ?? {};
     const neurons = model.cost ? ((use.prompt_tokens ?? 0) * model.cost[0] + (use.completion_tokens ?? 0) * model.cost[1]) / 1e6 : 0;
-    return { got: got && (got.about || got.text) ? got : null, ms: Date.now() - from, neurons, why: got ? '' : said?.choices?.[0]?.finish_reason === 'length' ? 'thought for too long' : 'no JSON' };
+    return { got: clean(got), said: String(text ?? '').slice(0, 3000), ms: Date.now() - from, neurons, why: clean(got) ? '' : got ? 'said nothing about the picture' : said?.choices?.[0]?.finish_reason === 'length' ? 'thought for too long' : 'no JSON' };
   }
   return { got: null, ms: 0, neurons: 0, why };
 }
 const plain = s => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), middle = l => l.length ? [...l].sort((a, b) => a - b)[l.length >> 1] : 0;
+const answersKept = [];
 async function run(host, model, more, end) {
   const rows = []; for (const a of answers) { rows.push({ a, ...await look(host, model, a.file, more, end) }); if (rows.length === 3 && !rows.some(r => r.got)) break; }
-  const good = rows.filter(r => r.got), shots = good.map((r, i) => ({ id: r.a.file, name: '', time: 1.7e12 - i * 864e5, seen: { about: '', text: '', app: '', people: [], words: [], ...r.got } }));
+  const good = rows.filter(r => r.got), shots = good.map((r, i) => ({ id: r.a.file, name: '', time: 1.7e12 - i * 864e5, seen: r.got }));
   let read = 0, must = 0, kinds = 0; for (const { a, got } of rows) { must += a.must.length; if (!got) continue; const all = plain([got.about, got.text, got.app, got.people, got.words].flat().join(' \n ')); read += a.must.filter(m => new RegExp(m).test(all)).length; kinds += a.kind.includes(got.kind); }
-  const asks = answers.flatMap(a => a.ask.map(ask => [a.file, ask])), found = asks.filter(([file, ask]) => { try { return rank(shots, ask, null, new Date(1.7e12))[0]?.shot.id === file; } catch { return false; } }).length;
+  const asks = answers.flatMap(a => a.ask.map(ask => [a.file, ask])), found = asks.filter(([file, ask]) => { return rank(shots, ask, null, new Date(1.7e12))[0]?.shot.id === file; }).length;
+  answersKept.push({ host: host.name, model: model.id, calm: more !== undefined, rows: rows.map(({ a, said, why, ms, neurons }) => ({ file: a.file, said, why, ms, neurons })) }); if (env.CONTEST_KEEP) writeFileSync(env.CONTEST_KEEP, JSON.stringify(answersKept));
   const neurons = good.length ? good.reduce((n, r) => n + r.neurons, 0) / good.length : 0;
   return { host: host.name, model: model.id, calm: more !== undefined, found: found / asks.length, read: read / must, kinds: kinds / answers.length, answered: good.length / answers.length, ms: middle(good.map(r => r.ms)), day: neurons ? Math.floor(10000 / neurons) : model.day, why: rows.find(r => r.why)?.why ?? '' };
 }

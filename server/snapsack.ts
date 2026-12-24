@@ -9,7 +9,8 @@ const env = (name: string) => Deno.env.get(name)?.trim() || '';
 const HEAD = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, apikey, content-type, x-region, x-client-info', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'cache-control': 'no-store' };
 const say = (what: unknown, status = 200) => new Response(JSON.stringify(what), { status, headers: { ...HEAD, 'content-type': 'application/json' } });
 const cut = (what: unknown, most: number) => typeof what === 'string' ? what.replace(/\u0000/g, '').trim().slice(0, most) : '';
-const list = (what: unknown, many: number, most: number) => Array.isArray(what) ? [...new Set(what.map(w => cut(w, most)).filter(Boolean))].slice(0, many) : [];
+// Some models write a list as one line with commas in it.
+const list = (what: unknown, many: number, most: number) => { const all = Array.isArray(what) ? what : typeof what === 'string' ? what.split(/[,;\n]/) : []; return [...new Set(all.map(w => cut(w, most)).filter(Boolean))].slice(0, many); };
 type Brain = { url: string; key: string; model: string };
 
 function brains(kind: 'EYES' | 'MIND'): Brain[] {
