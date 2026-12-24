@@ -13,7 +13,7 @@ svg { display: block; } header svg, .pill svg.line { fill: none; stroke: current
 
 /* The sky is where you write. */
 #ask { position: fixed; left: 50%; top: 0; width: min(88vw, 1080px); transform: translate(-50%, var(--at, 100px)) translateY(-50%); transition: transform .7s var(--out), opacity .3s; z-index: 4; font-weight: 680; letter-spacing: -.045em; line-height: 1.06; font-size: var(--big, 84px); text-align: center; } #ask.gone { opacity: 0; pointer-events: none; }
-#ask textarea, #ask i { display: block; width: 100%; font: inherit; letter-spacing: inherit; text-align: center; color: var(--ink); background: none; border: 0; outline: 0; resize: none; overflow: hidden; padding: .08em 0 .16em; text-wrap: balance; user-select: text; -webkit-user-select: text; caret-color: var(--string); } #ask i { position: absolute; inset: 0; font-style: normal; opacity: .3; pointer-events: none; white-space: nowrap; transition: opacity .2s; } #ask.has i { opacity: 0; }
+#ask textarea, #ask i { display: block; width: 100%; font: inherit; letter-spacing: inherit; text-align: center; color: var(--ink); background: none; border: 0; outline: 0; resize: none; overflow: hidden; padding: .08em 0 .16em; text-wrap: balance; user-select: text; -webkit-user-select: text; caret-color: transparent; } #ask.has textarea { caret-color: var(--string); } #ask i { position: absolute; inset: 0; font-style: normal; opacity: .3; pointer-events: none; white-space: nowrap; transition: opacity .2s; } #ask.has i { opacity: 0; }
 #ask textarea::selection { background: color-mix(in srgb, var(--string) 45%, transparent); }
 
 /* The sack is where it answers. */
