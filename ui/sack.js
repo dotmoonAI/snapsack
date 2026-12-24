@@ -16,7 +16,7 @@ const FOLDS = [[90, 566, 145, 598, 180, 650], [297, 450, 299, 545, 337, 618], [5
 export class Sack {
   constructor() { this.n = 49; this.y = new Float32Array(this.n); this.v = new Float32Array(this.n); this.t = 0; this.top = 0; this.bow = { a: 0, v: 0, pull: 0 }; this.fell = 0; this.busy = 0; this.color = COLORS.peach; }
   /** How big it is. The top is the highest point of the rim. */
-  size(W, H) { this.W = W; this.H = H; this.R = Math.max(W * .792, Math.min(H * .78, 620)); this.k = clamp(W / 1440, .62, 1.25); this.slim = W < 700; }
+  size(W, H) { this.y.fill(0); this.v.fill(0); this.W = W; this.H = H; this.R = Math.max(W * .792, Math.min(H * .78, 620)); this.k = clamp(W / 1440, .62, 1.25); this.slim = W < 700; }
   still(x) { const d = x - this.W / 2; return this.top + this.R - Math.sqrt(Math.max(0, this.R * this.R - d * d)); }
   wave(x) { const p = clamp(x / this.W) * (this.n - 1), i = Math.min(this.n - 2, Math.floor(p)), k = p - i; return mix(this.y[i], this.y[i + 1], k * k * (3 - 2 * k)); }
   /** Where the rim is right now, and how steep it is there. */

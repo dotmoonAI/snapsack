@@ -3,7 +3,7 @@ import { $, S, bag, buzz, invoke, line, listen, make, phone, pic, pill, touch } 
 import { Sack, COLORS, CARDS, name } from './sack.js';
 import { Body, clamp, each, mix, pause, still, tween } from './spring.js';
 import { L, said, speak, tongue } from './say.js';
-import { rank, when } from './seek.js';
+import { rank, taken, when } from './seek.js';
 import { inside, wall } from './inside.js';
 import { tags } from './tags.js';
 import { view } from './view.js';
@@ -18,8 +18,9 @@ const seen = shot => !!shot.seen, waiting = () => S.shots.filter(s => !s.seen &&
 const top = new Body({ y: 2000 }, () => { sack.top = top.at.y; dirty = true; });
 const HOME = { door: () => H * (W < 700 ? .45 : .43), may: () => H * (W < 700 ? .45 : .43), home: () => H * (S.shots.length ? .54 : .5), found: () => H * (W < 700 ? .655 : .67), inside: () => -(sack.still(0) - sack.top) - 230, tags: () => W < 700 ? H * .14 : Math.min(H * .2, 170) };
 function measure() {
-  if (W === innerWidth && H === innerHeight) return; W = innerWidth; H = innerHeight; D = Math.min(devicePixelRatio || 1, 2); cloth.width = Math.round(W * D); cloth.height = Math.round(H * D); g.setTransform(D, 0, 0, D, 0, 0); sack.size(W, H); root.style.setProperty('--edge', (W < 700 ? 5 : 6) + 'px');
-  if (S.mode) { top.end(); top.put({ y: HOME[S.mode]() }); place(true); write(); if (S.mode === 'inside') wall(); if (S.mode === 'tags') tags(); }
+  // A window that is still hidden says it has no size at all.
+  const w = Math.max(innerWidth, 300), h = Math.max(innerHeight, 300); if (W === w && H === h) return; W = w; H = h; D = Math.min(devicePixelRatio || 1, 2); cloth.width = Math.round(W * D); cloth.height = Math.round(H * D); g.setTransform(D, 0, 0, D, 0, 0); sack.size(W, H); root.style.setProperty('--edge', (W < 700 ? 5 : 6) + 'px');
+  if (S.mode) { top.end(); top.put({ y: HOME[S.mode]() }); place(true); write(); floor(); if (S.mode === 'inside') wall(); if (S.mode === 'tags') tags(); }
 }
 /** Goes to another part of the app. Everything moves there from where it is. */
 export function go(mode, { keep = false } = {}) {
@@ -57,7 +58,7 @@ function place(now) {
   if (now) for (const c of cards.values()) { const [w, h] = fit(c.shot); c.w = w; c.h = h; c.el.style.width = w + 'px'; c.el.style.height = h + 'px'; }
   const list = [], small = W < 700;
   if (S.mode === 'home') {
-    const n = small ? 5 : 7, some = wanted.slice(0, n), order = [3, 2, 4, 1, 5, 0, 6].filter(i => i < 7).slice(0, some.length), hits = S.typed; some.forEach((shot, i) => { const [w, h] = fit(shot), area = small ? W * W * .062 : Math.min(W * W * .0125, H * H * .036), s = Math.min(Math.sqrt(area / (w * h)), H * .27 / h), spot = order[i] - 3, x = W * .5 + spot * W * (small ? .205 : .118) + Math.sin(i * 7.3) * 6; list.push({ shot, x, r: sack.lean(clamp(x, 0, W)) * 34 + Math.sin(i * 5.1 + 1) * 4, s, up: -h * s * (hits ? (i ? .4 : .14) : .52 - .1 * Math.cos(i * 2.3)), z: 10 - i, wait: i * 34 }); });
+    const n = small ? 5 : 7, some = wanted.slice(0, n), order = [3, 2, 4, 1, 5, 0, 6].filter(i => i < 7).slice(0, some.length), hits = S.typed; some.forEach((shot, i) => { const [w, h] = fit(shot), area = small ? W * W * .062 : Math.min(W * W * .0125, H * H * .036), s = Math.min(Math.sqrt(area / (w * h)), H * .27 / h), spot = order[i] - 3, x = W * .5 + spot * W * (small ? .205 : .118) + Math.sin(i * 7.3) * 6; list.push({ shot, x, r: sack.lean(clamp(x, 0, W)) * 34 + Math.sin(i * 5.1 + 1) * 4, s, up: hits && !i ? Math.min(-h * s * .14, H * .165 - h * s) : -h * s * (hits ? .42 : .52 - .1 * Math.cos(i * 2.3)), z: 10 - i, wait: i * 34 }); });
   } else if (S.mode === 'found') {
     S.found.forEach((shot, i) => { const d = i - S.cur, far = Math.abs(d); if (far > 4) return; const [w, h] = fit(shot), s = d ? Math.min(small ? .5 : .54, H * .3 / h, W * .22 / w) : 1, side = Math.sign(d), [cw] = fit(S.found[S.cur]), step = small ? W * .2 : Math.max(W * .13, 120), x = W / 2 + (d ? side * (cw / 2 + w * s * .5 + (small ? -W * .02 : 34) + (far - 1) * step) : 0) + S.pull * (d ? .8 : 1); list.push({ shot, x, r: d ? sack.lean(clamp(x, 0, W)) * 40 : 0, s, up: d ? -h * s * .12 : -10, z: 20 - far, wait: Math.min(far, 4) * 45 }); });
   }
@@ -130,7 +131,7 @@ export function does(shot, kind = 'small quiet') {
   const row = document.createElement('div'); row.className = 'row'; row.append(phone ? pill(line('share') + L.share, () => invoke('share', { id: shot.id }).catch(e => toast(said(e))), kind.replace(' quiet', '')) : pill(line('copy') + L.copy, () => copy(shot), kind.replace(' quiet', '')));
   if (shot.seen?.text) row.append(pill(line('text') + L.words, () => words(shot.seen.text), kind)); if (!phone) row.append(pill(line('folder') + L.folder, () => invoke('show', { id: shot.id }).catch(e => toast(said(e))), kind)); return row;
 }
-export async function words(text) { try { await navigator.clipboard.writeText(text); } catch { await invoke('words', { text }).catch(() => {}); } toast(L.copied); buzz(); }
+export async function words(text) { try { await (phone ? invoke('words', { text }) : navigator.clipboard.writeText(text)); toast(L.copied); buzz(); } catch { toast(said('That didn’t work.')); } }
 export async function copy(shot) {
   try { const img = new Image(); img.crossOrigin = 'anonymous'; img.src = pic(shot.id, 'full'); await img.decode(); const c = Object.assign(document.createElement('canvas'), { width: img.naturalWidth, height: img.naturalHeight }); c.getContext('2d').drawImage(img, 0, 0); const blob = new Promise(r => c.toBlob(r, 'image/png')); await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast(L.copied); } catch (e) { toast(said('That didn’t work.')); }
 }
@@ -157,12 +158,14 @@ async function enter(provider) { S.slow = 'browser'; tell(); try { S.account = a
 async function fill() {
   if (phone) { S.allowed = await invoke('allow').catch(() => 'no'); if (S.allowed === 'no') return tell(true); } S.settings.may = true; invoke('set', { name: 'may', value: true }); await refresh(true); const first = S.shots.slice(0, 26); clearInterval(show); $('#say').classList.add('leaves'); if (first.length && !still.matches) { first.forEach((shot, i) => setTimeout(() => toss({ shot, sky: true, x: W * (.12 + .76 * ((i * .618 + .3) % 1)) }), 90 + i * 85)); await pause(first.length * 85 + 1150); } S.met = false; await tween(420, k => { born = 1 - k; dirty = true; }); S.met = true; home();
 }
+/** Back to before it knew you. */
+export function unmeet() { S.met = false; born = 1; field.value = ''; S.slow = ''; }
 function home() { S.met = true; live(); go('home'); look(); }
 export const color = key => { const c = COLORS[key] ?? COLORS.peach; sack.color = c; for (const k of ['sky', 'sack', 'fold', 'string', 'ink']) root.style.setProperty('--' + k, c[k]); dirty = true; };
 
 /** Gets the list again. What is new falls in. */
 async function refresh(quiet) {
-  const said = await invoke('shots').catch(() => null); if (!said) return; const was = new Map(S.shots.map(s => [s.id, s])), fresh = []; S.shots = said.shots.map(s => { const old = was.get(s.id); if (old) { Object.assign(old, s, { seen: s.seen ?? old.seen }); return old; } fresh.push(s); return s; }).sort((a, b) => b.time - a.time); S.folders = said.folders ?? S.folders; if (said.allowed) S.allowed = said.allowed;
+  const said = await invoke('shots').catch(() => null); if (!said) return; const was = new Map(S.shots.map(s => [s.id, s])), fresh = []; S.shots = said.shots.map(s => { s.time = taken(s.name, s.time); const old = was.get(s.id); if (old) { Object.assign(old, s, { seen: s.seen ?? old.seen }); return old; } fresh.push(s); return s; }).sort((a, b) => b.time - a.time); S.folders = said.folders ?? S.folders; if (said.allowed) S.allowed = said.allowed;
   if (!quiet && was.size + fresh.length && S.settings.may) { fresh.slice(0, 6).forEach((shot, i) => setTimeout(() => toss({ shot, sky: true }), i * 130)); if (S.mode === 'home' && !field.value.trim()) setTimeout(() => { live(); write(); tell(); }, fresh.length ? 900 : 0); if (S.mode === 'inside') wall(); look(); } dirty = true;
 }
 export { refresh };
@@ -205,6 +208,6 @@ listen('changed', () => refresh()); listen('back', back); listen('rest', () => {
 listen('account', () => { S.account = null; field.value = ''; S.slow = ''; if (S.mode !== 'door') { S.met = false; born = 1; go('door'); jumps(); } });
 listen('chain', async ({ payload: { id, ask } }) => { let out = []; try { if (S.settings.may) { const { list } = S.mode === 'home' || S.mode === 'found' ? await seek(ask) ?? { list: [] } : await find(ask); out = list.slice(0, 8).map(s => s.id); } } catch { /* Then nothing. */ } invoke('chained', { id, found: out }); });
 
-const facts = await invoke('start'); speak(facts.portuguese); Object.assign(S, { settings: facts.settings ?? {}, account: facts.account, version: facts.version, folders: facts.folders ?? [], allowed: facts.allowed }); S.shots = (facts.shots ?? []).sort((a, b) => b.time - a.time); color(S.settings.color); field.ariaLabel = L.what; $('#bow').ariaLabel = L.settings; $('#back').ariaLabel = L.back; const [low, high, shut] = document.querySelectorAll('[data-win]'); low.ariaLabel = L.min; high.ariaLabel = L.max; shut.ariaLabel = L.close;
+const facts = await invoke('start'); speak(facts.portuguese); Object.assign(S, { settings: facts.settings ?? {}, account: facts.account, version: facts.version, folders: facts.folders ?? [], allowed: facts.allowed }); S.shots = (facts.shots ?? []).map(s => ({ ...s, time: taken(s.name, s.time) })).sort((a, b) => b.time - a.time); color(S.settings.color); field.ariaLabel = L.what; $('#bow').ariaLabel = L.settings; $('#back').ariaLabel = L.back; const [low, high, shut] = document.querySelectorAll('[data-win]'); low.ariaLabel = L.min; high.ariaLabel = L.max; shut.ariaLabel = L.close;
 await document.fonts.load('680 50px Hanken').catch(() => {}); measure(); top.put({ y: H + 60 }); if (S.account && S.settings.may && S.allowed !== 'no') { S.met = true; live(); go('home'); look(); } else { go(S.account ? 'may' : 'door'); tween(1500, k => { born = k; dirty = true; }, { wait: 350, ease: k => k }).then(() => { born = 1; }); jumps(); } if (facts.updated) toast(L.version(S.version));
 requestAnimationFrame(() => requestAnimationFrame(() => invoke('shown'))); window.app = { S, sack, go, seek, find, turn, back, open, refresh, toss, field, cards, place, look };

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="{{lang}}" class="{{state}}">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>{{title}} · Snapsack</title>
+<style>
+@font-face { font-family: Hanken; font-weight: 100 900; src: url(data:font/woff2;base64,{{font}}) format('woff2'); }
+* { box-sizing: border-box; margin: 0; }
+html { color-scheme: light; background: #fdd8c0; height: 100%; }
+body { height: 100%; overflow: hidden; color: #291d13; font: 700 clamp(52px, 10vw, 156px)/.95 Hanken, system-ui, sans-serif; letter-spacing: -.05em; padding: 11vh 6vw; text-align: center; }
+h1 { font: inherit; } p { font-size: clamp(18px, 1.8vw, 28px); letter-spacing: -.02em; line-height: 1.3; margin-top: .9em; font-weight: 600; opacity: .72; }
+h1, p { animation: say .7s .15s cubic-bezier(.2, .8, .2, 1) backwards; } p { animation-delay: .28s; }
+svg { position: fixed; left: 50%; bottom: 0; width: max(100vw, 900px); height: 58vh; translate: -50% 0; overflow: visible; } .sack { animation: up .9s cubic-bezier(.2, 1.1, .3, 1) both; }
+.card { animation: fall 1s cubic-bezier(.5, 0, .85, .5) both; animation-delay: calc(.5s + var(--n) * .17s); transform-box: fill-box; transform-origin: center; } .out .card { display: none; }
+@keyframes say { from { opacity: 0; transform: translateY(.25em); } } @keyframes up { from { transform: translateY(420px); } } @keyframes fall { from { transform: translateY(-1100px) rotate(var(--r)); } to { transform: translateY(300px) rotate(0deg); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } .card { display: none; } }
+</style>
+<h1>{{title}}</h1><p>{{text}}</p>
+<svg viewBox="0 0 1440 500" preserveAspectRatio="xMidYMin slice"><g stroke="#fff" stroke-width="9"><rect class="card" style="--n:0;--r:-90deg" x="380" y="40" width="150" height="98" rx="20" fill="#8fd3ff"/><rect class="card" style="--n:1;--r:120deg" x="820" y="20" width="150" height="98" rx="20" fill="#ffd166"/><rect class="card" style="--n:2;--r:-60deg" x="600" y="20" width="150" height="98" rx="20" fill="#7be3b1"/><rect class="card" style="--n:3;--r:70deg" x="1000" y="60" width="150" height="98" rx="20" fill="#ffb0c4"/></g><g class="sack" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="720" cy="1160" r="1140" fill="#291d13"/><path stroke="#3d2920" stroke-width="10" d="M297 159Q299 254 337 327M526 90Q556 141 566 196M850 80Q812 141 808 214M1202 185Q1195 284 1146 369"/><path stroke="{{ink}}" stroke-width="13" d="M-40 368C190 176 420 62 660 50C880 40 960 72 1046 104C1200 160 1330 240 1480 372"/><path stroke="{{ink}}" stroke-width="13" d="M1046 104C1104 80 1180 104 1174 154C1168 204 1108 206 1082 164C1070 144 1058 118 1046 104C1028 128 1012 158 984 178M1046 104C1062 138 1080 160 1078 202"/><ellipse cx="1046" cy="104" rx="17" ry="14" fill="{{ink}}"/></g></svg>
+<script>history.replaceState(null, '', '/');</script>
+</html>

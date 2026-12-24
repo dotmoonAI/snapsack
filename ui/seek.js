@@ -9,6 +9,11 @@ export function off(a, b, most = 2) {
   if (Math.abs(a.length - b.length) > most) return most + 1; let two = [], one = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) { const now = [i]; let low = i; for (let j = 1; j <= b.length; j++) { let v = Math.min(one[j] + 1, now[j - 1] + 1, one[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, two[j - 2] + 1); now[j] = v; low = Math.min(low, v); } if (low > most) return most + 1; two = one; one = now; } return one[b.length];
 }
+/** When it was taken. The name of the file knows it best, because files get copied. */
+export function taken(name, time) {
+  const m = /(?<!\d)(20\d\d)[-_. ]?([01]\d)[-_. ]?([0-3]\d)(?:[-_. T]*(?:at|às|as)?[-_. ]*([0-2]\d)[-_.:h]?([0-5]\d)(?:[-_.:]?([0-5]\d))?)?/i.exec(name ?? ''); if (!m) return time;
+  const [y, mo, d, h, mi, s] = m.slice(1).map(n => +(n ?? 0)), at = new Date(y, mo - 1, d, h, mi, s); if (at.getMonth() !== mo - 1 || at.getDate() !== d || h > 23 || +at > time + 1728e5) return time; if (m[4] === undefined) { const was = new Date(time); return was.toDateString() === at.toDateString() ? time : +at + 432e5; } return +at;
+}
 const WEEK = [['sunday', 'domingo'], ['monday', 'segunda', 'lunes'], ['tuesday', 'terca', 'martes'], ['wednesday', 'quarta', 'miercoles'], ['thursday', 'quinta', 'jueves'], ['friday', 'sexta', 'viernes'], ['saturday', 'sabado']];
 const MONTHS = [['january', 'janeiro', 'enero'], ['february', 'fevereiro', 'febrero'], ['march', 'marco', 'marzo'], ['april', 'abril'], ['may', 'maio', 'mayo'], ['june', 'junho', 'junio'], ['july', 'julho', 'julio'], ['august', 'agosto'], ['september', 'setembro', 'septiembre'], ['october', 'outubro', 'octubre'], ['november', 'novembro', 'noviembre'], ['december', 'dezembro', 'diciembre']];
 /** Which one of them it is, also with a typo. The closest one wins. */

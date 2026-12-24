@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Snapsack",
+  "identifier": "com.dotmoon.snapsack",
+  "build": { "frontendDist": "ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob: data: shot: http://shot.localhost; connect-src 'self' ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": { "active": true, "targets": ["deb"], "category": "Productivity", "shortDescription": "Finds the screenshot you describe.", "icon": ["icons/icon.png", "icons/icon.ico"] }
+}

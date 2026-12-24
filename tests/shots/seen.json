@@ -1,0 +1,89 @@
+{
+ "ana": {
+  "about": "A chat with Ana about dinner on Saturday at eight",
+  "text": "So what do we do on Saturday? me: Dinner at my place, at eight. What do I bring? me: Just bring dessert. And the board game",
+  "app": "WhatsApp",
+  "kind": "chat",
+  "people": [
+   "Ana"
+  ],
+  "words": [
+   "message",
+   "dinner",
+   "dessert",
+   "food"
+  ]
+ },
+ "shoes": {
+  "about": "Red running shoes for 89 in an online shop",
+  "text": "Runner One. 89.00 Add to bag. Sizes 38 39 40 41",
+  "app": "Chrome",
+  "kind": "shop",
+  "people": [],
+  "words": [
+   "sneakers",
+   "shoes",
+   "red",
+   "tênis",
+   "vermelho",
+   "buy"
+  ]
+ },
+ "wifi": {
+  "about": "The Wi-Fi password of Casa Lima with a QR code",
+  "text": "Casa Lima. Password: limao-siciliano-42",
+  "app": "Settings",
+  "kind": "settings",
+  "people": [],
+  "words": [
+   "wifi",
+   "password",
+   "internet",
+   "senha",
+   "code"
+  ]
+ },
+ "map": {
+  "about": "A map with the way to the beach, 24 minutes by car",
+  "text": "24 min. 18 km. Praia do Forte",
+  "app": "Maps",
+  "kind": "map",
+  "people": [],
+  "words": [
+   "map",
+   "beach",
+   "route",
+   "praia",
+   "drive"
+  ]
+ },
+ "code": {
+  "about": "Rust code with a red error about a borrowed value",
+  "text": "error[E0502]: cannot borrow `cards` as mutable",
+  "app": "Visual Studio Code",
+  "kind": "code",
+  "people": [],
+  "words": [
+   "error",
+   "rust",
+   "code",
+   "programming",
+   "bug"
+  ]
+ },
+ "ticket": {
+  "about": "A boarding pass from São Paulo to Lisbon, seat 23A",
+  "text": "GRU LIS. Gate 14. Seat 23A. Boarding 21:40",
+  "app": "Boarding",
+  "kind": "ticket",
+  "people": [],
+  "words": [
+   "flight",
+   "plane",
+   "airport",
+   "passagem",
+   "voo",
+   "trip"
+  ]
+ }
+}
